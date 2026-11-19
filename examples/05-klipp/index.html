@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Klipp">
+<meta name="format-detection" content="telephone=no">
+<title>Boka tid · Klipp</title>
+<!--
+  base-design example 05 · surface: flow (booking)
+  1. Primary screen: one step at a time (Tjänst → Frisör → Tid → Uppgifter → Bekräfta → Klart); on a 390×844 phone the whole service list fits above the fold.
+  2. Primary action: sticky bottom button named for the next result ("Välj tid", "Boka 14:30"); on desktop it sits in the sticky summary.
+  3. Sheets: none needed. Every secondary decision is its own step; "Ändra" on the review jumps back to that step.
+  4. Empty state: a closed or fully booked day says so and offers "Nästa lediga dag". Sample data is built in (salon, services, staff, booked slots).
+  5. Explained numbers: the price is the only number; the review shows it with duration and "betalas i salongen".
+  Simulated: availability is generated from a seeded hash; no booking is sent and no SMS goes out.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../references/tokens.css">
+<link rel="stylesheet" href="../../references/kit.css">
+<style>
+  /* flow density (surfaces.md): 20px phone gutter, 16px body */
+  :root { --gutter: 20px; }
+  body { font: 400 16px/24px var(--font-sans); }
+
+  /* flow shell: the column fills the screen so the sticky bar sits at the bottom even on short steps */
+  .main { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding-bottom: 0; }
+  .layout { flex: 1; padding-bottom: 28px; }
+  .bottom-bar { margin-top: auto; display: grid; gap: 8px; }
+  .bottom-bar .why:empty { display: none; }
+
+  .topbar { position: sticky; }
+  .topbar .brand { flex: 1; font: var(--t-h3); letter-spacing: -0.01em; }
+  .topbar #back { margin-left: -12px; }
+  .topbar .step-label { padding-right: max(0px, calc(var(--gutter) - 8px)); }
+  .topbar .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 0; background: var(--border); }
+  .topbar.scrolled { box-shadow: none; }
+  .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .step-h { font: var(--t-h1); letter-spacing: -0.035em; margin: 20px 0 0; outline: none; }
+  .step-h:focus-visible { box-shadow: none; }   /* focused only to move screen readers to the new step */
+  .step-meta { margin: 4px 0 0; font: var(--t-small); color: var(--fg-3); }
+  .list { display: grid; gap: 8px; margin-top: 20px; }
+
+  .choice { color: var(--fg); font-size: 16px; transition: transform 100ms var(--ease), box-shadow var(--t-fast) var(--ease); }
+  .choice:active { transform: scale(0.985); background: var(--bg-subtle); }
+  .choice .nm { font-weight: 500; }
+  .choice .end { text-align: right; }
+  .choice .end b { font-weight: 500; color: var(--fg); }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--bg-hover); color: var(--fg-2); font-size: 14px; font-weight: 600; }
+
+  /* time step */
+  .day-head { display: flex; align-items: center; gap: 4px; margin: 24px 0 12px; }
+  .day-head h2 { flex: 1; margin: 0; font: var(--t-h3); letter-spacing: -0.01em; }
+  .day-head .btn-icon { color: var(--fg); }
+  .daystrip { scroll-padding-inline: var(--gutter); }   /* kit gap: without it, snap aligns days to the screen edge */
+  .daystrip button { color: var(--fg-2); transition: transform 100ms var(--ease); }
+  .daystrip button:active { transform: scale(0.96); }
+  .daystrip button.today span { color: var(--accent-text); font-weight: 500; }
+  .daystrip button.off b { color: var(--fg-3); font-weight: 400; }
+  .daystrip button[aria-pressed="true"] span { color: inherit; }
+  .slots-area { margin-top: 20px; min-height: 160px; }
+  .slot { color: var(--fg); font-size: 15px; }
+  .slot:not(:disabled):active { transform: scale(0.96); }
+  .day-empty { display: grid; justify-items: start; gap: 12px; padding: 8px 0; color: var(--fg-2); }
+  .day-empty p { margin: 0; }
+
+  /* details step */
+  .form { display: grid; gap: 20px; margin-top: 24px; }
+  .hint { margin: 0; font: var(--t-small); color: var(--fg-3); }
+  .field .err { margin: 0; }
+  .input[aria-invalid="true"]:focus { box-shadow: 0 0 0 1px var(--red), 0 0 0 4px color-mix(in srgb, var(--red) 20%, transparent); }   /* kit's invalid focus ring hides its red line */
+  .field .err:empty { display: none; }
+  .field:has(.err:not(:empty)) .hint { display: none; }
+
+  /* review + done */
+  .hero { padding: 16px 0 4px; }
+  .rv { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 6px 10px 16px; box-sizing: border-box; position: relative; }
+  .rv + .rv::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--border); }
+  .rv .k { display: block; font: var(--t-small); color: var(--fg-3); }
+  .rv .val { min-width: 0; flex: 1; }
+  .rv .edit { color: var(--accent-text); font-weight: 500; padding: 0 12px; }
+  .policy { margin: 12px 4px 0; font: var(--t-small); color: var(--fg-3); }
+  .done-ic { width: 48px; height: 48px; margin-top: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
+  .done-ic .ico { width: 24px; height: 24px; stroke-width: 2; }
+  .done-lede { margin: 6px 0 0; color: var(--fg-2); }
+  .done-dl { margin-top: 24px; padding: 16px; border-radius: var(--r-xl); background: var(--bg-subtle); box-shadow: var(--shadow-border); font-size: 15px; }
+  .done-dl dd { color: var(--fg); }
+  .done-actions { display: grid; gap: 8px; margin-top: 24px; }
+  .done-actions a.btn { text-decoration: none; }
+
+  .summary { display: none; }
+  @media (hover: hover) {
+    .choice:hover { box-shadow: 0 0 0 1px var(--border-strong); }
+    .choice[aria-pressed="true"]:hover { box-shadow: 0 0 0 2px var(--fg); }
+    .daystrip button:hover:not([aria-pressed="true"]) { background: var(--bg-active); }
+    .slot:not(:disabled):not([aria-pressed="true"]):hover { box-shadow: 0 0 0 1px var(--border-strong); }
+    .rv .edit:hover { background: var(--accent-soft); }
+  }
+
+  /* desktop: steps left, sticky booking summary right */
+  @media (min-width: 761px) {
+    body { font: 400 15px/22px var(--font-sans); }
+    .app:not(:has(> .sidebar)) .main { max-width: 1040px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 56px; align-items: start; padding-bottom: 64px; }
+    .layout.is-done { grid-template-columns: minmax(0, 520px); justify-content: center; }
+    .layout.is-done .summary { display: none; }
+    .bottom-bar, .phone-only { display: none; }
+    .step-h { margin-top: 32px; }
+    .topbar .step-label { padding-right: 8px; }
+    .choice { font-size: 15px; }
+    .daystrip { display: grid; grid-template-columns: repeat(7, 1fr); overflow: visible; margin: 0; padding: 0; }
+    .daystrip button { width: auto; }
+    .summary { display: grid; gap: 16px; position: sticky; top: 88px; margin-top: 32px; padding: 20px; border-radius: var(--r-xl); background: var(--bg-subtle); box-shadow: var(--shadow-border); }
+    .summary h2 { margin: 0; font: var(--t-h3); letter-spacing: -0.01em; }
+    .summary .addr { margin: 2px 0 0; font: var(--t-small); color: var(--fg-3); }
+    .summary .dl dd { color: var(--fg); }
+    .summary .dl dd.none { color: var(--fg-3); }
+    .summary .total { display: flex; align-items: baseline; justify-content: space-between; padding-top: 16px; box-shadow: inset 0 1px 0 var(--border); }
+    .summary .total span { font: var(--t-small); color: var(--fg-3); }
+    .summary .total b { font: 600 28px/34px var(--font-sans); letter-spacing: -0.04em; }
+    .summary .why:empty { display: none; }
+    .summary .btn-lg { width: 100%; min-height: 44px; }
+    .summary kbd { margin-left: 4px; color: inherit; box-shadow: none; opacity: 0.6; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <header class="topbar" id="topbar">
+      <button type="button" class="btn btn-ghost btn-icon" id="back" aria-label="Tillbaka"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <span class="brand">Klipp</span>
+      <span class="step-label" id="step-label"></span>
+      <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+    </header>
+    <div class="layout" id="layout">
+      <section id="flow" aria-live="polite"></section>
+      <aside class="summary" id="summary" aria-label="Din bokning"></aside>
+    </div>
+    <div class="bottom-bar" id="bar">
+      <p class="err why" id="why" role="alert"></p>
+      <button type="button" class="btn btn-primary btn-lg" data-next id="next"></button>
+    </div>
+  </main>
+</div>
+<script type="module">
+import { gestures, buzz, isMobile } from "../../references/kit.js";
+
+/* ── sample data ─────────────────────────────────────────── */
+const SALON = { name: "Klipp", street: "Hornsgatan 54", city: "118 21 Stockholm", phone: "08-640 12 34" };
+const SERVICES = [
+  { id: "klipp", name: "Klippning", min: 45, price: 650 },
+  { id: "kort", name: "Klippning, kort hår", sub: "Maskin och sax", min: 30, price: 495 },
+  { id: "barn", name: "Barnklippning", sub: "Under 12 år", min: 30, price: 350 },
+  { id: "skagg", name: "Skäggtrim", min: 20, price: 295 },
+  { id: "kombo", name: "Klippning och skägg", min: 60, price: 895 },
+  { id: "farg", name: "Färgning", sub: "Inklusive klippning", min: 120, price: 1450 },
+];
+const STAFF = [
+  { id: "sara", name: "Sara Lindqvist", role: "Frisör", off: [] },
+  { id: "ahmed", name: "Ahmed Haddad", role: "Barberare", off: [6] },     // not Saturdays
+  { id: "elin", name: "Elin Berg", role: "Frisör, färg", off: [1] },      // not Mondays
+];
+const STEPS = ["tjanst", "frisor", "tid", "uppgifter", "bekrafta", "klart"];
+const TITLES = { tjanst: "Välj tjänst", frisor: "Välj frisör", tid: "Välj tid", uppgifter: "Dina uppgifter", bekrafta: "Bekräfta bokning" };
+
+/* ── Swedish formatting ──────────────────────────────────── */
+const WD = ["sön", "mån", "tis", "ons", "tor", "fre", "lör"];
+const WD_LONG = ["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"];
+const MO = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+const MO_LONG = ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"];
+const kr = (n) => new Intl.NumberFormat("sv-SE").format(n) + " kr";
+const pad = (n) => String(n).padStart(2, "0");
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const toTime = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const DAYS = Array.from({ length: 14 }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
+const relDay = (s) => { const i = DAYS.findIndex((d) => iso(d) === s); return i === 0 ? "idag" : i === 1 ? "imorgon" : null; };
+const dayShort = (s) => { const d = parse(s); return relDay(s) || `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`; };
+const dayLong = (s) => { const d = parse(s); const r = relDay(s); const base = `${WD_LONG[d.getDay()]} ${d.getDate()} ${MO_LONG[d.getMonth()]}`; return r ? `${r[0].toUpperCase() + r.slice(1)}, ${base}` : base[0].toUpperCase() + base.slice(1); };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ── availability (simulated: seeded hash, ~28 % of half-hours booked) ── */
+const hours = (s) => { const wd = parse(s).getDay(); return wd === 0 ? null : wd === 6 ? [600, 900] : [600, 1140]; };
+const hash = (str) => { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; };
+const busy = (staff, date, m) => hash(`${staff}|${date}|${m}`) < 28;
+const staffFree = (staffId, date, start, svc) => {
+  const st = STAFF.find((x) => x.id === staffId); if (st.off.includes(parse(date).getDay())) return false;
+  for (let m = start; m < start + svc.min; m += 30) if (busy(staffId, date, m)) return false;
+  return true;
+};
+const whoIsFree = (staff, date, t, svc) => (staff === "any" ? STAFF.map((s) => s.id) : [staff]).find((id) => staffFree(id, date, toMin(t), svc));
+function slotsFor(date, staff, svc) {
+  const h = hours(date); if (!h) return null;
+  const now = new Date(), isToday = date === iso(now), cutoff = now.getHours() * 60 + now.getMinutes() + 30;
+  const out = [];
+  for (let m = h[0]; m + svc.min <= h[1]; m += 30) {
+    if (isToday && m < cutoff) continue;
+    out.push({ t: toTime(m), free: !!whoIsFree(staff, date, toTime(m), svc) });
+  }
+  return out;
+}
+const freeCount = (date, staff, svc) => (slotsFor(date, staff, svc) || []).filter((s) => s.free).length;
+const nextFree = (staff, svc) => { for (const d of DAYS) { const s = (slotsFor(iso(d), staff, svc) || []).find((x) => x.free); if (s) return { date: iso(d), t: s.t }; } return null; };
+
+/* ── state (kept in sessionStorage so a reload keeps the booking in progress) ── */
+const blank = () => ({ service: null, staff: null, date: null, time: null, name: "", phone: "", touched: {}, edit: false, booked: null });
+let S = blank();
+try { Object.assign(S, JSON.parse(sessionStorage.getItem("klipp-flow") || "{}")); } catch {}
+try { const last = JSON.parse(localStorage.getItem("klipp-kund") || "null"); if (last && !S.name && !S.phone) { S.name = last.name || ""; S.phone = last.phone || ""; } } catch {}
+const save = () => { try { sessionStorage.setItem("klipp-flow", JSON.stringify(S)); } catch {} };
+const svc = () => SERVICES.find((s) => s.id === S.service);
+const staffName = (id) => (id === "any" ? "Första lediga" : STAFF.find((s) => s.id === id)?.name);
+
+/* ── validation ──────────────────────────────────────────── */
+const normPhone = (v) => { let d = v.replace(/[\s\-().]/g, ""); if (d.startsWith("+46")) d = "0" + d.slice(3); else if (d.startsWith("0046")) d = "0" + d.slice(4); return d; };
+const fmtPhone = (v) => { const d = normPhone(v); return /^07\d{8}$/.test(d) ? `${d.slice(0, 3)}-${d.slice(3, 6)} ${d.slice(6, 8)} ${d.slice(8)}` : v.trim(); };
+const checks = {
+  name: (v) => (v.trim().length >= 2 ? "" : "Skriv ditt namn så vi vet vem som kommer."),
+  phone: (v) => { const d = normPhone(v); if (!d) return "Skriv ditt mobilnummer."; return /^07\d{8}$/.test(d) ? "" : "Det ser inte ut som ett mobilnummer. Skriv t.ex. 070\u2011123\u00a045\u00a067."; },
+};
+const timeOk = () => S.date && S.time && svc() && S.staff && !!whoIsFree(S.staff, S.date, S.time, svc()) && (slotsFor(S.date, S.staff, svc()) || []).some((x) => x.t === S.time);
+function firstIncomplete() {
+  if (!svc()) return 0;
+  if (!S.staff) return 1;
+  if (!timeOk()) return 2;
+  if (checks.name(S.name) || checks.phone(S.phone)) return 3;
+  return 4;
+}
+const whyBlocked = (step) => ({
+  tjanst: !svc() && "Välj en tjänst för att gå vidare.",
+  frisor: !S.staff && "Välj en frisör, eller Första lediga.",
+  tid: !timeOk() && "Välj en ledig tid för att gå vidare.",
+  uppgifter: (checks.name(S.name) || checks.phone(S.phone)) && "Fyll i namn och mobilnummer.",
+}[step] || "");
+
+/* ── routing: one hash per step, so browser Back moves back a step ── */
+let cur = null;
+const go = (step, replace = false) => {
+  if (replace) history.replaceState(history.state, "", "#" + step);
+  else history.pushState({ app: true }, "", "#" + step);
+  route();
+};
+function route() {
+  let step = location.hash.slice(1);
+  if (!STEPS.includes(step)) step = "tjanst";
+  if (S.booked && step !== "klart") {             // Back from the done screen starts a fresh booking (no double booking)
+    const keep = { name: S.name.trim(), phone: fmtPhone(S.phone) }; S = { ...blank(), ...keep }; step = "tjanst";
+  }
+  if (step === "klart" && !S.booked) step = STEPS[firstIncomplete()];
+  const fi = firstIncomplete();
+  if (step !== "klart" && STEPS.indexOf(step) > fi) step = STEPS[fi];   // deep link past a missing choice
+  if ("#" + step !== location.hash) history.replaceState(history.state, "", "#" + step);
+  if (step === "bekrafta") S.edit = false;
+  const dir = cur == null ? 0 : Math.sign(STEPS.indexOf(step) - STEPS.indexOf(cur));
+  const changed = cur !== step; cur = step; save();
+  render(dir, changed);
+}
+addEventListener("popstate", route);
+
+/* ── rendering ───────────────────────────────────────────── */
+const $ = (id) => document.getElementById(id);
+const icon = {
+  cal: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  check: '<svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  prev: '<svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+  next: '<svg class="ico" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  any: '<svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18.5 14.5A6.5 6.5 0 0121.5 20"/></svg>',
+};
+const initials = (n) => n.split(" ").map((p) => p[0]).join("");
+
+function viewTjanst() {
+  return `<h1 class="step-h" tabindex="-1">${TITLES.tjanst}</h1>
+  <div class="list">${SERVICES.map((s) => `<button type="button" class="choice" data-service="${s.id}" aria-pressed="${S.service === s.id}">
+      <span><span class="nm">${s.name}</span>${s.sub ? `<small>${s.sub}</small>` : ""}</span>
+      <span class="end"><b>${kr(s.price)}</b><small>${s.min} min</small></span></button>`).join("")}</div>`;
+}
+function viewFrisor() {
+  const v = svc();
+  const row = (id, name, role, avatar) => {
+    const nf = nextFree(id, v);
+    return `<button type="button" class="choice" data-staff="${id}" aria-pressed="${S.staff === id}">${avatar}
+      <span><span class="nm">${name}</span><small>${role}</small></span>
+      <span class="end"><small>${nf ? `Ledig ${dayShort(nf.date)} ${nf.t}` : "Fullbokad 2 veckor"}</small></span></button>`;
+  };
+  return `<h1 class="step-h" tabindex="-1">${TITLES.frisor}</h1>
+  <p class="step-meta phone-only">${v.name} · ${v.min} min · ${kr(v.price)}</p>
+  <div class="list">
+    ${row("any", "Första lediga", "Flest tider att välja på", `<span class="avatar" aria-hidden="true">${icon.any}</span>`)}
+    ${STAFF.map((s) => row(s.id, s.name, s.role, `<span class="avatar" aria-hidden="true">${initials(s.name)}</span>`)).join("")}
+  </div>`;
+}
+function viewTid() {
+  const v = svc();
+  if (!S.date) {                                     // smart default: first day with a free slot
+    S.date = (DAYS.map(iso).find((d) => freeCount(d, S.staff, v) > 0)) || iso(DAYS[0]);
+  }
+  const slots = slotsFor(S.date, S.staff, v);
+  const freeN = (slots || []).filter((s) => s.free).length;
+  const idx = DAYS.findIndex((d) => iso(d) === S.date);
+  const nextOpen = DAYS.slice(idx + 1).map(iso).find((d) => freeCount(d, S.staff, v) > 0);
+  let body;
+  if (!slots || !freeN) {
+    const msg = !slots ? "Salongen har stängt på söndagar." : !slots.length ? "Inga fler tider idag." : `${S.staff === "any" ? "Alla frisörer är" : staffName(S.staff).split(" ")[0] + " är"} fullbokad den här dagen.`;
+    body = `<div class="day-empty"><p>${msg}</p>${nextOpen ? `<button type="button" class="btn btn-secondary" data-day="${nextOpen}">Nästa lediga dag: ${dayShort(nextOpen)}</button>` : ""}</div>`;
+  } else {
+    body = `<div class="slot-grid">${slots.map((s) => `<button type="button" class="slot" data-time="${s.t}" ${s.free ? `aria-pressed="${S.time === s.t}"` : `disabled aria-label="${s.t} bokad"`}>${s.t}</button>`).join("")}</div>`;
+  }
+  return `<h1 class="step-h" tabindex="-1">${TITLES.tid}</h1>
+  <p class="step-meta phone-only">${v.name} · ${staffName(S.staff)} · ${v.min} min</p>
+  <div class="day-head"><h2>${dayLong(S.date)}</h2>
+    <button type="button" class="btn btn-ghost btn-icon" data-daystep="-1" aria-label="Föregående dag" ${idx <= 0 ? "disabled" : ""}>${icon.prev}</button>
+    <button type="button" class="btn btn-ghost btn-icon" data-daystep="1" aria-label="Nästa dag" ${idx >= DAYS.length - 1 ? "disabled" : ""}>${icon.next}</button></div>
+  <div class="daystrip" id="daystrip">${DAYS.map((d, i) => { const s = iso(d); const off = !hours(s) || freeCount(s, S.staff, v) === 0;
+    return `<button type="button" data-day="${s}" aria-pressed="${s === S.date}" class="${i === 0 ? "today" : ""} ${off ? "off" : ""}" aria-label="${WD_LONG[d.getDay()]} ${d.getDate()} ${MO_LONG[d.getMonth()]}${!hours(s) ? ", stängt" : off ? ", fullbokat" : ""}"><span>${i === 0 ? "idag" : WD[d.getDay()]}</span><b>${d.getDate()}</b></button>`; }).join("")}</div>
+  <div class="slots-area" id="slots" data-swipe="prev-next">${body}</div>`;
+}
+function viewUppgifter() {
+  const v = svc();
+  const f = (id, label, attrs, hint = "") => {
+    const err = S.touched[id] ? checks[id](S[id]) : "";
+    return `<div class="field"><label class="label" for="${id}">${label}</label>
+      <input class="input" id="${id}" name="${id}" ${attrs} value="${esc(S[id])}" aria-invalid="${!!err}" aria-describedby="${id}-err${hint ? ` ${id}-hint` : ""}">
+      ${hint ? `<p class="hint" id="${id}-hint">${hint}</p>` : ""}<p class="err" id="${id}-err">${err}</p></div>`;
+  };
+  return `<h1 class="step-h" tabindex="-1">${TITLES.uppgifter}</h1>
+  <p class="step-meta phone-only">${v.name} · ${dayShort(S.date)} ${S.time}</p>
+  <form class="form" id="form" novalidate>
+    ${f("name", "Namn", 'type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" spellcheck="false"')}
+    ${f("phone", "Mobilnummer", 'type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="done"', "Bekräftelsen kommer som sms.")}
+  </form>`;
+}
+function bookingRows(withEdit) {
+  const v = svc(), end = toTime(toMin(S.time) + v.min);
+  const who = S.booked ? staffName(S.booked.staff) : S.staff === "any" ? `Första lediga · ${staffName(whoIsFree("any", S.date, S.time, v))}` : staffName(S.staff);
+  return [
+    ["tjanst", "Tjänst", `${v.name}, ${v.min} min`],
+    ["frisor", "Frisör", who],
+    ["tid", "Tid", `${dayLong(S.date)}, <span class="num">${S.time}–${end}</span>`],
+    ["uppgifter", "Dina uppgifter", `${esc(S.name.trim())}, ${fmtPhone(S.phone)}`],
+  ].map(([step, k, val]) => withEdit
+    ? `<div class="rv"><div class="val"><span class="k">${k}</span>${val}</div><button type="button" class="btn btn-ghost edit" data-edit="${step}" aria-label="Ändra ${k.toLowerCase()}">Ändra</button></div>`
+    : `<dt>${k}</dt><dd>${val}</dd>`).join("");
+}
+function viewBekrafta() {
+  const v = svc();
+  return `<h1 class="step-h" tabindex="-1">${TITLES.bekrafta}</h1>
+  <div class="hero"><div class="n">${kr(v.price)}</div><div class="meta">Betalas i salongen · ${v.min} min</div></div>
+  <div class="group" style="margin-top:12px">${bookingRows(true)}</div>
+  <p class="policy">Avboka senast 24 timmar innan. Senare avbokning kostar halva priset.</p>`;
+}
+function viewKlart() {
+  const v = svc();
+  return `<div class="done-ic" aria-hidden="true">${icon.check}</div>
+  <h1 class="step-h" tabindex="-1" style="margin-top:16px">Du är bokad</h1>
+  <p class="done-lede">Bekräftelsen skickas till ${fmtPhone(S.phone)}.</p>
+  <dl class="dl done-dl">${bookingRows(false).replace(/<dt>Dina uppgifter<\/dt><dd>.*?<\/dd>/, "")}<dt>Plats</dt><dd>${SALON.name}, ${SALON.street}</dd><dt>Pris</dt><dd>${kr(v.price)}, betalas i salongen</dd></dl>
+  <div class="done-actions">
+    <button type="button" class="btn btn-secondary btn-lg" id="ics">${icon.cal}Lägg till i kalendern</button>
+    <button type="button" class="btn btn-primary btn-lg" id="done">Klar</button>
+    <a class="btn btn-ghost" href="tel:${SALON.phone.replace(/\D/g, "")}">Avboka: ring ${SALON.phone}</a>
+  </div>`;
+}
+function viewSummary() {
+  const v = svc(), dd = (x) => (x ? `<dd>${x}</dd>` : `<dd class="none">–</dd>`);
+  const who = S.staff === "any" && S.time && v ? `Första lediga · ${staffName(whoIsFree("any", S.date, S.time, v))}` : S.staff ? staffName(S.staff) : "";
+  return `<div><h2>${SALON.name}</h2><p class="addr">${SALON.street}, ${SALON.city}</p></div>
+  <dl class="dl"><dt>Tjänst</dt>${dd(v && `${v.name}, ${v.min} min`)}<dt>Frisör</dt>${dd(who)}<dt>Tid</dt>${dd(S.date && S.time && `${dayShort(S.date)}, ${S.time}`)}</dl>
+  <div class="total"><span>Att betala i salongen</span>${v ? `<b class="num">${kr(v.price)}</b>` : `<span>–</span>`}</div>
+  <p class="err why" role="alert"></p>
+  <button type="button" class="btn btn-primary btn-lg" data-next>${ctaLabel()}${cur === "uppgifter" || cur === "bekrafta" ? "<kbd>↵</kbd>" : ""}</button>`;
+}
+function ctaLabel() {
+  if (S.edit && cur !== "bekrafta") return "Spara ändring";
+  return {
+    tjanst: "Välj frisör",
+    frisor: "Välj tid",
+    tid: timeOk() ? `Fortsätt · ${dayShort(S.date)} ${S.time}` : "Fortsätt",
+    uppgifter: "Granska bokning",
+    bekrafta: `Boka ${S.time}`,
+  }[cur] || "";
+}
+const VIEWS = { tjanst: viewTjanst, frisor: viewFrisor, tid: viewTid, uppgifter: viewUppgifter, bekrafta: viewBekrafta, klart: viewKlart };
+
+function render(dir = 0, changed = false) {
+  const n = STEPS.indexOf(cur), done = cur === "klart";
+  $("flow").innerHTML = VIEWS[cur]();
+  $("step-label").textContent = done ? "" : `Steg ${n + 1} av 5`;
+  $("progress").style.width = done ? "100%" : `${(n + 1) * 20}%`;
+  $("back").style.display = n === 0 || done ? "none" : "";
+  $("layout").classList.toggle("is-done", done);
+  $("bar").style.display = done ? "none" : "";
+  updateCta();
+  document.title = done ? "Bokad · Klipp" : `${TITLES[cur]} · Klipp`;
+  if (changed) {
+    scrollTo(0, 0);
+    if (dir) { const f = $("flow"); f.style.animation = "none"; f.offsetWidth; f.style.animation = `${dir > 0 ? "slideNext" : "slidePrev"} 260ms var(--ease-out)`; }
+    if (!isMobile() && cur === "uppgifter") $("name").focus();
+    else if (dir) $("flow").querySelector(".step-h")?.focus({ preventScroll: true });
+  }
+  if (cur === "tid") $("daystrip").querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function updateCta() {
+  $("next").textContent = ctaLabel();
+  $("summary").innerHTML = cur === "klart" ? "" : viewSummary();
+  showWhy("");
+}
+function showWhy(msg) { document.querySelectorAll(".why").forEach((p) => (p.textContent = msg)); }
+
+/* ── actions ─────────────────────────────────────────────── */
+function next() {
+  const why = whyBlocked(cur);
+  if (why) {
+    buzz(20);
+    if (cur === "uppgifter") { S.touched = { name: true, phone: true }; save(); render(); $(checks.name(S.name) ? "name" : "phone").focus(); }
+    showWhy(why);
+    return;
+  }
+  if (cur === "bekrafta") return book();
+  if (S.edit) {                                      // came here from "Ändra": return to the review
+    const fi = firstIncomplete();
+    if (fi < 4) return go(STEPS[fi], true);
+    S.edit = false;
+    return history.state?.app ? history.back() : go("bekrafta", true);
+  }
+  go(STEPS[STEPS.indexOf(cur) + 1]);
+}
+function book() {
+  if (S.booked) return;                              // no double submit
+  buzz(12);
+  S.booked = { staff: whoIsFree(S.staff, S.date, S.time, svc()), at: Date.now() };
+  try { localStorage.setItem("klipp-kund", JSON.stringify({ name: S.name.trim(), phone: fmtPhone(S.phone) })); } catch {}
+  go("klart", true);
+}
+function pick(key, val) {
+  S[key] = val; buzz(4);
+  if (key === "service" || key === "staff") { if (!timeOk()) S.time = null; }
+  save();
+  document.querySelectorAll(`[data-${key}]`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset[key] === val)));
+  updateCta();
+  if (!S.edit) setTimeout(() => cur === (key === "service" ? "tjanst" : "frisor") && next(), 160);   // auto-advance
+}
+function setDay(d, dir = 0) {
+  if (!d || d === S.date) return;
+  S.date = d; S.time = null; save(); render();
+  if (dir) { const a = $("slots"); a.style.animation = "none"; a.offsetWidth; a.style.animation = `${dir > 0 ? "slideNext" : "slidePrev"} 240ms var(--ease-out)`; }
+}
+const stepDay = (dir) => { const i = DAYS.findIndex((x) => iso(x) === S.date) + dir; if (i >= 0 && i < DAYS.length) setDay(iso(DAYS[i]), dir); };
+gestures.onSwipe = (el, dir) => { if (el.id === "slots") stepDay(dir); };
+
+function downloadIcs() {
+  const v = svc(), start = parse(S.date); start.setMinutes(toMin(S.time));
+  const end = new Date(start.getTime() + v.min * 60000);
+  const z = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Klipp//Bokning//SV", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    `UID:${S.booked.at}-${S.date}-${S.time.replace(":", "")}@klipp.example`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(start)}`, `DTEND:${z(end)}`,
+    `SUMMARY:${v.name} hos ${SALON.name}`, `LOCATION:${SALON.street}\\, ${SALON.city}`,
+    `DESCRIPTION:Frisör: ${staffName(S.booked.staff)}. Avboka senast 24 timmar innan på ${SALON.phone}.`,
+    "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", `DESCRIPTION:${v.name} hos ${SALON.name}`, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([ics], { type: "text/calendar" })), download: "klipp-bokning.ics" });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "back") return history.state?.app ? history.back() : go(STEPS[Math.max(0, STEPS.indexOf(cur) - 1)], true);
+  if (b.hasAttribute("data-next")) return next();
+  if (b.dataset.service) return pick("service", b.dataset.service);
+  if (b.dataset.staff) return pick("staff", b.dataset.staff);
+  if (b.dataset.day) return setDay(b.dataset.day);
+  if (b.dataset.daystep) return stepDay(+b.dataset.daystep);
+  if (b.dataset.time) { S.time = b.dataset.time; buzz(4); save(); document.querySelectorAll(".slot[aria-pressed]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); return updateCta(); }
+  if (b.dataset.edit) { S.edit = true; save(); return go(b.dataset.edit); }
+  if (b.id === "ics") return downloadIcs();
+  if (b.id === "done") { const keep = { name: S.name.trim(), phone: fmtPhone(S.phone) }; S = { ...blank(), ...keep }; save(); return go("tjanst", true); }
+});
+
+/* details: validate on blur, then live once a field has shown an error */
+document.addEventListener("focusout", (e) => {
+  const id = e.target.id; if (!checks[id]) return;
+  S.touched[id] = true; save();
+  if (!$(id + "-err")) return;
+  const err = checks[id](S[id]); $(id + "-err").textContent = err; e.target.setAttribute("aria-invalid", String(!!err));
+});
+document.addEventListener("input", (e) => {
+  const id = e.target.id; if (!checks[id]) return;
+  S[id] = e.target.value; save(); showWhy("");
+  if (S.touched[id]) { const err = checks[id](S[id]); $(id + "-err").textContent = err; e.target.setAttribute("aria-invalid", String(!!err)); }
+});
+document.addEventListener("keydown", (e) => {
+  const inField = e.target.closest?.("input,textarea,select");
+  if (e.key === "Enter" && e.target.id === "name") { e.preventDefault(); return $("phone").focus(); }
+  if (e.key === "Enter" && e.target.id === "phone") { e.preventDefault(); e.target.blur(); return next(); }
+  if (inField) return;
+  if (e.key === "Enter" && (cur === "bekrafta") && e.target === document.body) return next();
+  if (cur === "tid" && e.key === "ArrowRight") stepDay(1);
+  if (cur === "tid" && e.key === "ArrowLeft") stepDay(-1);
+});
+
+if (!location.hash) history.replaceState(null, "", "#tjanst");
+route();
+</script>
+</body>
+</html>

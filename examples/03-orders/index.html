@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orders">
+<meta name="format-detection" content="telephone=no">
+<title>Northfold Orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../references/tokens.css">
+<link rel="stylesheet" href="../../references/kit.css">
+<style>
+  /* ── page header + filters ── */
+  .topbar h1 .count { margin-left: 8px; color: var(--fg-3); font-weight: 400; }
+  .export-txt { display: none; }
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 0 16px; }
+  .filters .search { flex: 1 1 100%; }
+  .filters .search kbd { display: none; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+  .filters .seg { flex: 1 1 auto; min-width: 0; }
+  .seg button { padding: 0 6px; white-space: nowrap; min-height: 40px; font-size: 13px; }   /* kit .seg is 38px: under the 40px audit floor */
+  #clear[hidden] { display: none; }
+
+  /* ── KPIs: plain text, tappable to explain ── */
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding: 4px 0 16px; }
+  .kpi { display: block; min-height: 44px; margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: var(--r-md); background: none; text-align: left; }
+  .kpi:active { background: var(--bg-hover); }
+  .kpi .d.warn { color: var(--amber-text); }
+  .kpi .d.flat { color: var(--fg-3); }
+
+  /* ── phone list (the table becomes this) ── */
+  .olist { margin: 0 calc(-1 * var(--gutter)); }
+  .orow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; width: 100%; min-height: 64px; padding: 11px var(--gutter); border: 0; background: none; text-align: left; }
+  .orow + .orow::before { content: ""; position: absolute; top: 0; left: var(--gutter); right: 0; height: 1px; background: var(--border); }
+  .orow:active { background: var(--bg-hover); }
+  .orow .c { font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .orow .a { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .orow .s { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg-3); white-space: nowrap; overflow: hidden; }
+  .orow .s .mono { font-size: 12px; }
+  .table-wrap { display: none; }
+
+  .muted { color: var(--fg-3); }
+  .table .mono { font-size: 12px; color: var(--fg-2); }
+  .table tbody tr:focus-visible { outline: none; box-shadow: none; }
+  .table tbody tr:focus-visible td { background: var(--accent-soft); }
+  .table tbody tr:focus-visible td:first-child { box-shadow: inset 2px 0 0 var(--accent), inset 0 -1px 0 var(--border); }
+  @media (hover: hover) { .table tbody tr[aria-selected="true"]:hover td { background: var(--accent-soft); } }
+  .badge.neutral { background: var(--bg-hover); color: var(--fg-2); }
+
+  /* ── detail (shared by the desktop panel and the phone sheet) ── */
+  .d-meta { display: flex; align-items: center; gap: 8px; color: var(--fg-3); font-size: 13px; }
+  .d-sec { display: grid; gap: 8px; }
+  .d-sec h3 { margin: 0; font: var(--t-small); font-weight: 500; color: var(--fg-3); }
+  .items { display: grid; }
+  .item { display: flex; gap: 12px; align-items: baseline; padding: 8px 0; box-shadow: inset 0 -1px 0 var(--border); font-size: 15px; }
+  .item .q { color: var(--fg-3); font-variant-numeric: tabular-nums; min-width: 24px; }
+  .item .p { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .dl dt.total, .dl dd.total { color: var(--fg); font-weight: 600; font-size: 15px; }
+  .addr { font-size: 15px; line-height: 22px; }
+  .addr a { color: var(--accent-text); text-decoration: none; }
+  .note { font: var(--t-small); color: var(--fg-2); padding: 12px 14px; border-radius: var(--r-lg); background: var(--bg-subtle); box-shadow: var(--shadow-border); }
+  .note.warn { background: var(--amber-soft); color: var(--amber-text); box-shadow: none; }
+  .track { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .track .mono { font-size: 14px; }
+
+  .panel-head h2 { flex: 1; margin: 0; font: var(--t-h3); letter-spacing: -0.01em; }
+  .panel-foot { flex: none; display: flex; gap: 8px; padding: 12px 20px; box-shadow: 0 -1px 0 var(--border); }
+  .panel-foot .btn { flex: 1; }
+  .btn kbd { color: inherit; box-shadow: none; opacity: 0.6; }
+
+  /* breakdown sheet */
+  .lines { display: grid; }
+  .line { display: flex; gap: 12px; align-items: baseline; min-height: 40px; box-shadow: inset 0 -1px 0 var(--border); font-size: 15px; }
+  .line small { color: var(--fg-3); font-size: 13px; }
+  .line .v { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .line.sum { font-weight: 600; box-shadow: none; }
+
+  .empty p { margin: 0; color: var(--fg-2); }
+  .sk-row { display: grid; gap: 8px; padding: 14px var(--gutter); }
+  .tabbar { grid-template-columns: repeat(3, 1fr); }                  /* kit assumes 5 slots */
+  [hidden] { display: none !important; }
+
+  /* ── desktop ── */
+  @media (min-width: 761px) {
+    .topbar h1 { font: var(--t-h1); letter-spacing: -0.035em; }
+    .export-txt { display: inline; }
+    .filters .search { flex: 0 1 320px; }
+    .filters .search kbd { display: inline-grid; }
+    .filters .seg { flex: none; }
+    .seg button { min-height: 30px; padding: 0 12px; }
+    .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding: 8px 0 24px; }
+    .olist { display: none; }
+    .table-wrap { display: block; max-height: calc(100dvh - 260px); }
+    .sidebar .brand { font: 600 14px/20px var(--font-sans); letter-spacing: -0.01em; padding: 6px 8px 14px; }
+    .sidebar .nav .n { margin-left: auto; color: var(--fg-3); font-weight: 400; font-variant-numeric: tabular-nums; }
+    .sidebar .foot { margin-top: auto; display: grid; gap: 8px; }
+    .sidebar .keys { display: grid; gap: 6px; padding: 8px; font-size: 12px; color: var(--fg-3); }
+    .sidebar .keys span { display: flex; align-items: center; gap: 6px; }
+    .panel-foot .btn { min-height: 40px; }
+    .item, .addr, .track, .line { font-size: 14px; }
+  }
+  @media (min-width: 1100px) {
+    .app.panel-open .main { padding-right: calc(420px + 32px); }      /* sticky side panel: keep the table visible beside it */
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" aria-label="Main">
+    <div class="brand">Northfold Coffee</div>
+    <button class="nav" data-route="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Orders<span class="n" id="nav-ship" title="To ship"></span></button>
+    <button class="nav" data-route="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4.13a4 4 0 0 1 0 7.75M22 21v-1a6 6 0 0 0-4-5.65"/></svg>Customers</button>
+    <button class="nav" data-route="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Products</button>
+    <div class="foot">
+      <div class="keys" aria-label="Keyboard shortcuts"><span><kbd>/</kbd> Search</span><span><kbd>J</kbd><kbd>K</kbd> Move · <kbd>↵</kbd> Open</span><span><kbd>Esc</kbd> Close</span></div>
+      <button class="nav" id="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span id="theme-l">Theme: System</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1><span id="title">Orders</span><span class="count num" id="count"></span></h1>
+      <button class="btn btn-secondary" id="export" aria-label="Export CSV"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span class="export-txt">Export CSV</span></button>
+    </header>
+
+    <section id="page-orders">
+      <div class="kpis" id="kpis"></div>
+      <div class="filters" role="search">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input class="input" id="q" type="search" placeholder="Search orders, customers, products" aria-label="Search orders" autocomplete="off" enterkeyhint="search">
+          <kbd>/</kbd>
+        </label>
+        <div class="seg" id="seg" role="group" aria-label="Status">
+          <button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="new">New</button><button aria-pressed="false" data-f="paid">Paid</button><button aria-pressed="false" data-f="shipped">Shipped</button><button aria-pressed="false" data-f="refunded">Refunded</button>
+        </div>
+        <button class="btn btn-ghost" id="clear" hidden>Clear</button>
+      </div>
+      <div id="results"></div>
+    </section>
+
+    <section id="page-other" hidden></section>
+  </main>
+
+  <aside class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="panel-title" hidden>
+    <div class="panel-head"><h2 id="panel-title"></h2>
+      <button class="btn btn-ghost btn-icon" id="panel-close" aria-label="Close" title="Close (Esc)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+    <div class="panel-foot" id="panel-foot"></div>
+  </aside>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab" data-route="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Orders</button>
+    <button class="tab" data-route="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4.13a4 4 0 0 1 0 7.75M22 21v-1a6 6 0 0 0-4-5.65"/></svg>Customers</button>
+    <button class="tab" data-route="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Products</button>
+  </nav>
+</div>
+
+<script type="module">
+import { openSheet, closeSheet, toast, copyText, isMobile, buzz } from "../../references/kit.js";
+
+/* ── sample data (deterministic; "today" is fixed so the numbers are stable) ── */
+const NOW = new Date(2026, 10, 19, 15, 40);
+const DAY = 864e5, HOUR = 36e5;
+const WEEK0 = new Date(2026, 10, 16);                       // Monday
+const LAST0 = new Date(WEEK0 - 7 * DAY), LAST_NOW = new Date(NOW - 7 * DAY);
+let seed = 1119; const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+
+const PRODUCTS = [
+  ["Ethiopia Guji, 250 g", 16], ["Colombia Huila, 250 g", 15], ["House Espresso, 1 kg", 42], ["Decaf Swiss Water, 250 g", 15],
+  ["Kenya Nyeri, 250 g", 18], ["Gooseneck Kettle", 58], ["Ceramic Dripper", 24], ["Paper Filters, 100", 7], ["Hand Grinder", 89], ["Stoneware Mug", 22],
+].map(([name, price]) => ({ name, price }));
+const CUSTOMERS = [
+  ["Maya Okafor", "Portland, OR 97214"], ["Daniel Brooks", "Austin, TX 78704"], ["Priya Raman", "Seattle, WA 98103"], ["Lucas Ferreira", "Denver, CO 80205"],
+  ["Hannah Weiss", "Chicago, IL 60622"], ["Jamal Carter", "Atlanta, GA 30307"], ["Sofia Lindqvist", "Minneapolis, MN 55408"], ["Ethan Nguyen", "San Jose, CA 95112"],
+  ["Grace Kim", "Brooklyn, NY 11215"], ["Owen Gallagher", "Boston, MA 02130"], ["Lena Novak", "Pittsburgh, PA 15217"], ["Marcus Bell", "Nashville, TN 37206"],
+  ["Ava Martinez", "Phoenix, AZ 85004"], ["Noah Fischer", "Madison, WI 53703"], ["Chloe Dubois", "New Orleans, LA 70115"], ["Samir Haddad", "Ann Arbor, MI 48104"],
+  ["Ruth Abernathy", "Asheville, NC 28801"], ["Kenji Watanabe", "Oakland, CA 94610"], ["Isla McKenzie", "Burlington, VT 05401"], ["Tomás Rivera", "Albuquerque, NM 87102"],
+  ["Nora Haugen", "Boise, ID 83702"], ["Elijah Grant", "Richmond, VA 23220"], ["Zara Ahmed", "Columbus, OH 43215"], ["Felix Wagner", "Salt Lake City, UT 84102"],
+].map(([name, city], i) => ({ name, city, email: name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(" ", ".") + (i % 3 ? "@gmail.com" : "@fastmail.com"),
+  street: `${100 + Math.floor(((i * 7919) % 8900))} ${["Alder", "Maple", "Hawthorne", "Grand", "Linden", "Union", "Cedar", "Mission"][i % 8]} ${["St", "Ave", "Blvd"][i % 3]}` }));
+const CARDS = ["Visa ending 4417", "Mastercard ending 0932", "Apple Pay", "Visa ending 7781", "Amex ending 1005", "Shop Pay"];
+
+const SPAN0 = new Date(2026, 10, 6, 8).getTime();
+let times = Array.from({ length: 40 }, () => SPAN0 + rnd() * (NOW.getTime() - 20 * 60e3 - SPAN0)).sort((a, b) => a - b);
+let orders = times.map((t, i) => {
+  const lines = []; const n = 1 + Math.floor(rnd() * rnd() * 3.2);
+  while (lines.length < n) { const p = pick(PRODUCTS); if (!lines.some((l) => l.name === p.name)) lines.push({ name: p.name, price: p.price, qty: p.price < 30 && rnd() < 0.35 ? 2 : 1 }); }
+  const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0);
+  const shipping = subtotal >= 60 ? 0 : 5.9;
+  const age = (NOW - t) / HOUR;
+  let status = age < 5 ? (rnd() < 0.7 ? "new" : "paid") : age < 60 ? (rnd() < 0.75 ? "paid" : "shipped") : "shipped";
+  if (status === "shipped" && age > 48 && rnd() < 0.09) status = "refunded";
+  const o = { id: 1001 + i, at: new Date(t), customer: pick(CUSTOMERS), lines, subtotal, shipping, total: subtotal + shipping, status, pay: status === "new" ? null : pick(CARDS) };
+  if (status === "shipped" || status === "refunded") { o.shippedAt = new Date(Math.min(t + (18 + rnd() * 24) * HOUR, NOW - HOUR)); o.tracking = trackNo(); }
+  if (status === "refunded") o.refundedAt = new Date(o.shippedAt.getTime() + 3 * DAY);
+  return o;
+}).reverse();
+// the two newest orders are always unpaid, so every status is visible in the sample
+orders.slice(0, 2).forEach((o) => { o.status = "new"; o.pay = null; });
+function trackNo() { return "9400 1" + Array.from({ length: 3 }, () => String(Math.floor(rnd() * 9000) + 1000)).join(" ") + " " + String(Math.floor(rnd() * 90) + 10); }
+
+/* ── formatting ── */
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const $ = (n) => money.format(n);
+const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+const dayFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
+const sameDay = (a, b) => a.toDateString() === b.toDateString();
+const when = (d, withTime) => sameDay(d, NOW) ? "Today, " + time.format(d) : sameDay(d, new Date(NOW - DAY)) ? "Yesterday" + (withTime ? ", " + time.format(d) : "") : dayFmt.format(d) + (withTime ? ", " + time.format(d) : "");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const STATUS = { new: ["New", "neutral"], paid: ["Paid", "warn"], shipped: ["Shipped", "ok"], refunded: ["Refunded", "bad"] };
+const badge = (s) => `<span class="badge ${STATUS[s][1]}">${STATUS[s][0]}</span>`;
+const counts = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+/* ── state ── */
+const st = { route: "orders", f: "all", q: "", sel: null, open: null, loading: true };
+const el = (id) => document.getElementById(id);
+
+/* ── KPIs: this week (Mon → now) vs the same span last week ── */
+const inRange = (o, a, b) => o.at >= a && o.at <= b;
+const earned = (o) => o.status === "paid" || o.status === "shipped";
+function weekStats(a, b) {
+  const placed = orders.filter((o) => inRange(o, a, b));
+  const paid = placed.filter(earned);
+  const revenue = paid.reduce((s, o) => s + o.total, 0);
+  return { placed, paid, revenue, avg: paid.length ? revenue / paid.length : 0 };
+}
+const pct = (a, b) => (b ? Math.round(((a - b) / b) * 100) : 0);
+function delta(a, b) { const p = pct(a, b); return p === 0 ? `<div class="d flat">Same as last week</div>` : `<div class="d ${p > 0 ? "up" : "down"}">${p > 0 ? "+" : "−"}${Math.abs(p)}% vs last week</div>`; }
+function renderKpis() {
+  const w = weekStats(WEEK0, NOW), l = weekStats(LAST0, LAST_NOW);
+  const toShip = orders.filter((o) => o.status === "paid"), late = toShip.filter((o) => NOW - o.at > 2 * DAY).length;
+  el("kpis").innerHTML = `
+    <button class="kpi" data-explain><div class="k">Revenue this week</div><div class="v">${$(w.revenue)}</div>${delta(w.revenue, l.revenue)}</button>
+    <button class="kpi" data-explain><div class="k">Orders this week</div><div class="v">${w.placed.length}</div>${delta(w.placed.length, l.placed.length)}</button>
+    <button class="kpi" data-explain><div class="k">Average order</div><div class="v">${$(w.avg)}</div>${delta(w.avg, l.avg)}</button>
+    <button class="kpi" data-ship><div class="k">To ship</div><div class="v">${toShip.length}</div><div class="d ${late ? "warn" : "flat"}">${late ? `${late} waiting over 2 days` : "None waiting long"}</div></button>`;
+  el("nav-ship").textContent = toShip.length || "";
+}
+function explainWeek() {
+  const w = weekStats(WEEK0, NOW), l = weekStats(LAST0, LAST_NOW);
+  const days = []; for (let d = new Date(WEEK0); d <= NOW; d = new Date(d.getTime() + DAY)) days.push(d);
+  const unpaid = w.placed.filter((o) => o.status === "new"), refunded = w.placed.filter((o) => o.status === "refunded");
+  const sum = (a) => a.reduce((s, o) => s + o.total, 0);
+  openSheet({ title: "This week", body: `
+    <div class="lines">${days.map((d) => { const os = w.paid.filter((o) => sameDay(o.at, d)); return `<div class="line"><span>${dayFmt.format(d)} <small>· ${counts(os.length, "order")}</small></span><span class="v">${$(sum(os))}</span></div>`; }).join("")}
+      <div class="line sum"><span>Revenue <small>· ${counts(w.paid.length, "paid order")}</small></span><span class="v">${$(w.revenue)}</span></div></div>
+    <div class="lines">
+      <div class="line"><span>Average order <small>· ${$(w.revenue)} ÷ ${w.paid.length}</small></span><span class="v">${$(w.avg)}</span></div>
+      <div class="line"><span>Not counted: unpaid <small>· ${counts(unpaid.length, "order")}</small></span><span class="v">${$(sum(unpaid))}</span></div>
+      <div class="line"><span>Not counted: refunded <small>· ${counts(refunded.length, "order")}</small></span><span class="v">${$(sum(refunded))}</span></div>
+      <div class="line"><span>Mon–${dayFmt.format(NOW).slice(0, 3)} last week <small>· ${counts(l.paid.length, "paid order")}</small></span><span class="v">${$(l.revenue)}</span></div>
+    </div>` });
+}
+
+/* ── orders list / table ── */
+function filtered() {
+  const q = st.q.trim().toLowerCase();
+  return orders.filter((o) => (st.f === "all" || o.status === st.f) && (!q ||
+    [String(o.id), "#" + o.id, o.customer.name, o.customer.email, o.customer.city, ...o.lines.map((l) => l.name)].some((s) => s.toLowerCase().includes(q))));
+}
+function renderOrders() {
+  const list = filtered();
+  el("clear").hidden = st.f === "all" && !st.q;
+  el("count").textContent = st.loading ? "" : list.length === orders.length ? orders.length : `${list.length} of ${orders.length}`;
+  const box = el("results");
+  if (st.loading) {
+    const sk = (w) => `<div class="skel" style="height:12px;width:${w}"></div>`;
+    box.innerHTML = `<div class="table-wrap"><table class="table"><thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th class="r">Items</th><th>Status</th><th class="r">Total</th></tr></thead><tbody>${
+      Array.from({ length: 10 }, () => `<tr aria-hidden="true"><td>${sk("44px")}</td><td>${sk("120px")}</td><td>${sk("80px")}</td><td>${sk("16px;margin-left:auto")}</td><td>${sk("56px")}</td><td>${sk("60px;margin-left:auto")}</td></tr>`).join("")}</tbody></table></div>
+      <div class="olist" aria-busy="true">${Array.from({ length: 7 }, () => `<div class="sk-row">${sk("55%")}${sk("35%")}</div>`).join("")}</div>`;
+    return;
+  }
+  if (!list.length) {
+    box.innerHTML = `<div class="empty"><p>No ${st.f === "all" ? "" : STATUS[st.f][0].toLowerCase() + " "}orders${st.q ? ` match “${esc(st.q)}”` : ""}.</p><button class="btn btn-secondary" data-clear>Clear filters</button></div>`;
+    return;
+  }
+  if (!list.some((o) => o.id === st.sel)) st.sel = list[0].id;
+  box.innerHTML = `<div class="table-wrap"><table class="table" aria-label="Orders"><thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th class="r">Items</th><th>Status</th><th class="r">Total</th></tr></thead><tbody>${
+    list.map((o) => `<tr data-id="${o.id}" tabindex="${o.id === st.sel ? 0 : -1}" aria-selected="${o.id === st.open}"><td class="mono">#${o.id}</td><td>${esc(o.customer.name)}</td><td class="muted">${when(o.at, true)}</td><td class="r muted">${o.lines.reduce((s, l) => s + l.qty, 0)}</td><td>${badge(o.status)}</td><td class="r">${$(o.total)}</td></tr>`).join("")
+  }</tbody></table></div>
+  <div class="olist">${list.map((o) => `<button class="orow" data-id="${o.id}"><span class="c">${esc(o.customer.name)}</span><span class="a">${$(o.total)}</span><span class="s">${badge(o.status)}<span>${when(o.at, true)}</span><span class="mono">#${o.id}</span></span></button>`).join("")}</div>`;
+}
+
+/* ── detail: one renderer, shown in the side panel (desktop) or a sheet (phone) ── */
+const order = (id) => orders.find((o) => o.id === id);
+function detailBody(o) {
+  const c = o.customer, n = orders.filter((x) => x.customer === c).length;
+  let ship = "";
+  if (o.status === "new") ship = `<div class="note warn">Awaiting payment. Ship once it’s paid.</div>`;
+  else if (o.status === "paid") ship = "";
+  else ship = `<div class="d-sec"><h3>Shipment</h3><div class="track">USPS <span class="mono num">${o.tracking}</span></div><div class="muted" style="font-size:13px">Shipped ${when(o.shippedAt, true)}${o.status === "refunded" ? ` · Refunded ${when(o.refundedAt)}` : ""}</div></div>`;
+  return `
+    <div class="d-meta">${badge(o.status)}<span>Placed ${when(o.at, true)}</span></div>
+    <div class="d-sec"><h3>Items</h3><div class="items">${o.lines.map((l) => `<div class="item"><span class="q">${l.qty}×</span><span>${esc(l.name)}</span><span class="p">${$(l.qty * l.price)}</span></div>`).join("")}</div>
+      <dl class="dl"><dt>Subtotal</dt><dd>${$(o.subtotal)}</dd><dt>Shipping</dt><dd>${o.shipping ? $(o.shipping) : "Free over $60"}</dd><dt class="total">Total</dt><dd class="total">${$(o.total)}</dd>${o.status === "refunded" ? `<dt>Refunded</dt><dd>−${$(o.total)}</dd>` : ""}<dt>Payment</dt><dd>${o.pay ? esc(o.pay) : "Not paid"}</dd></dl></div>
+    <div class="d-sec"><h3>Customer</h3><div class="addr">${esc(c.name)} <span class="muted">· ${n === 1 ? "first order" : counts(n, "order")}</span><br><a href="mailto:${c.email}">${c.email}</a><br>${esc(c.street)}<br>${esc(c.city)}</div></div>
+    ${ship}`;
+}
+function detailFoot(o, desk) {
+  if (o.status === "paid") return `<button class="btn btn-primary ${desk ? "" : "btn-lg"}" data-ship-id="${o.id}">Mark as shipped${desk ? " <kbd>S</kbd>" : ""}</button>`;
+  if (o.status === "shipped") return `<button class="btn btn-secondary ${desk ? "" : "btn-lg"}" data-copy="${o.tracking}">Copy tracking number</button>`;
+  return "";
+}
+function openDetail(id, { focusPanel = false } = {}) {
+  const o = order(id); if (!o) return;
+  st.sel = id;
+  if (isMobile()) {
+    openSheet({ title: `Order #${o.id}`, body: detailBody(o), foot: detailFoot(o, false) || undefined });
+    return;
+  }
+  st.open = id;
+  el("panel-title").textContent = `Order #${o.id}`;
+  el("panel-body").innerHTML = detailBody(o);
+  const f = detailFoot(o, true); el("panel-foot").innerHTML = f; el("panel-foot").hidden = !f;
+  const wasHidden = el("panel").hidden;
+  el("panel").hidden = false; el("app").classList.add("panel-open");
+  if (!wasHidden) el("panel").style.animation = "none";
+  document.querySelectorAll(".table tbody tr").forEach((tr) => tr.setAttribute("aria-selected", String(+tr.dataset.id === id)));
+  if (focusPanel) el("panel-close").focus();
+}
+function closePanel() {
+  if (el("panel").hidden) return false;
+  el("panel").hidden = true; el("panel").style.animation = ""; el("app").classList.remove("panel-open"); st.open = null;
+  document.querySelectorAll('.table tbody tr[aria-selected="true"]').forEach((tr) => tr.setAttribute("aria-selected", "false"));
+  rowEl(st.sel)?.focus();
+  return true;
+}
+const rowEl = (id) => document.querySelector(`.table tbody tr[data-id="${id}"]`);
+
+function markShipped(id) {
+  const o = order(id); if (!o || o.status !== "paid") return;   // guards double submit
+  const prev = { ...o };
+  Object.assign(o, { status: "shipped", shippedAt: new Date(NOW), tracking: trackNo() });
+  buzz(12);
+  const refresh = () => { renderKpis(); renderOrders(); if (st.open === id) openDetail(id); };
+  if (isMobile()) closeSheet();
+  refresh();
+  toast(`Order #${id} marked as shipped`, () => { Object.assign(o, prev); delete o.shippedAt; delete o.tracking; refresh(); });
+}
+
+/* ── customers + products (derived from the same orders; rows jump to filtered orders) ── */
+function renderOther() {
+  const box = el("page-other");
+  if (st.route === "customers") {
+    const rows = CUSTOMERS.map((c) => { const os = orders.filter((o) => o.customer === c); return { c, n: os.length, spent: os.filter(earned).reduce((s, o) => s + o.total, 0), last: os[0]?.at }; })
+      .filter((r) => r.n).sort((a, b) => b.last - a.last);
+    el("count").textContent = rows.length;
+    box.innerHTML = `<div class="table-wrap" style="margin-top:8px"><table class="table" aria-label="Customers"><thead><tr><th>Customer</th><th>Email</th><th>City</th><th class="r">Orders</th><th class="r">Spent</th><th>Last order</th></tr></thead><tbody>${
+      rows.map((r) => `<tr data-goto="${esc(r.c.name)}" tabindex="0"><td>${esc(r.c.name)}</td><td class="muted">${r.c.email}</td><td class="muted">${esc(r.c.city.split(",")[0])}</td><td class="r">${r.n}</td><td class="r">${$(r.spent)}</td><td class="muted">${when(r.last)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="olist">${rows.map((r) => `<button class="orow" data-goto="${esc(r.c.name)}"><span class="c">${esc(r.c.name)}</span><span class="a">${$(r.spent)}</span><span class="s">${counts(r.n, "order")} · last ${when(r.last)} · ${esc(r.c.city.split(",")[0])}</span></button>`).join("")}</div>`;
+  } else {
+    const rows = PRODUCTS.map((p) => { const ls = orders.filter(earned).flatMap((o) => o.lines.filter((l) => l.name === p.name)); const u = ls.reduce((s, l) => s + l.qty, 0); return { p, u, rev: u * p.price }; }).sort((a, b) => b.rev - a.rev);
+    el("count").textContent = rows.length;
+    box.innerHTML = `<div class="table-wrap" style="margin-top:8px"><table class="table" aria-label="Products"><thead><tr><th>Product</th><th class="r">Price</th><th class="r">Sold, 14 days</th><th class="r">Revenue, 14 days</th></tr></thead><tbody>${
+      rows.map((r) => `<tr data-goto="${esc(r.p.name)}" tabindex="0"><td>${esc(r.p.name)}</td><td class="r">${$(r.p.price)}</td><td class="r">${r.u}</td><td class="r">${$(r.rev)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="olist">${rows.map((r) => `<button class="orow" data-goto="${esc(r.p.name)}"><span class="c">${esc(r.p.name)}</span><span class="a">${$(r.rev)}</span><span class="s">${r.u} sold in 14 days · ${$(r.p.price)} each</span></button>`).join("")}</div>`;
+  }
+}
+
+/* ── routing (hash, so Back works) ── */
+function route() {
+  const r = location.hash.slice(1);
+  st.route = ["orders", "customers", "products"].includes(r) ? r : "orders";
+  document.querySelectorAll("[data-route]").forEach((b) => b.dataset.route === st.route ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  el("title").textContent = st.route[0].toUpperCase() + st.route.slice(1);
+  el("page-orders").hidden = st.route !== "orders"; el("page-other").hidden = st.route === "orders"; el("export").hidden = st.route !== "orders";
+  if (st.route !== "orders") { closePanel(); renderOther(); } else renderOrders();
+  scrollTo(0, 0);
+}
+
+function setFilter(f) {
+  st.f = f; st.sel = null; document.querySelectorAll("#seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
+  renderOrders();
+}
+function clearFilters() { st.q = ""; el("q").value = ""; setFilter("all"); }
+
+function exportCsv() {
+  const list = filtered();
+  const rows = [["Order", "Placed", "Customer", "Email", "Status", "Items", "Total"], ...list.map((o) => [o.id, o.at.toISOString(), o.customer.name, o.customer.email, STATUS[o.status][0], o.lines.map((l) => `${l.qty}x ${l.name}`).join("; "), o.total.toFixed(2)])];
+  const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: "orders-2026-11-19.csv" });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`Exported ${counts(list.length, "order")}`);
+}
+
+/* ── theme: system → light → dark ── */
+const THEMES = ["system", "light", "dark"];
+function applyTheme(t) {
+  if (t === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  el("theme-l").textContent = "Theme: " + t[0].toUpperCase() + t.slice(1);
+}
+let theme = "system"; try { theme = localStorage.getItem("orders-theme") || "system"; } catch {}
+applyTheme(theme);
+
+/* ── events ── */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button, tr[data-id], tr[data-goto]"); if (!t) return;
+  if (t.dataset.route) { location.hash = t.dataset.route; return; }
+  if (t.dataset.id) { openDetail(+t.dataset.id); return; }
+  if (t.dataset.goto) { st.q = t.dataset.goto; el("q").value = st.q; setFilter("all"); location.hash = "orders"; return; }
+  if (t.dataset.f) { setFilter(t.dataset.f); buzz(4); return; }
+  if (t.dataset.shipId) { markShipped(+t.dataset.shipId); return; }
+  if (t.dataset.copy) { copyText(t.dataset.copy).then((ok) => toast(ok ? "Tracking number copied" : "Couldn’t copy. Select it and copy manually.")); return; }
+  if (t.hasAttribute("data-explain")) { explainWeek(); return; }
+  if (t.hasAttribute("data-ship")) { clearFilters(); setFilter("paid"); return; }
+  if (t.hasAttribute("data-clear") || t.id === "clear") { clearFilters(); el("q").focus(); return; }
+  if (t.id === "panel-close") { closePanel(); return; }
+  if (t.id === "export") { exportCsv(); return; }
+  if (t.id === "theme") { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; applyTheme(theme); try { localStorage.setItem("orders-theme", theme); } catch {} }
+});
+el("q").addEventListener("input", (e) => { st.q = e.target.value; st.sel = null; renderOrders(); });
+
+function moveSel(dir) {
+  const ids = filtered().map((o) => o.id); if (!ids.length) return;
+  const i = Math.max(0, ids.indexOf(st.sel));
+  const onRow = document.activeElement?.matches?.("tr[data-id]") || st.open;   // first j/k only picks up the selection
+  const id = onRow ? ids[Math.min(ids.length - 1, Math.max(0, i + dir))] : ids[i];
+  st.sel = id;
+  document.querySelectorAll(".table tbody tr").forEach((tr) => tr.tabIndex = +tr.dataset.id === id ? 0 : -1);
+  const r = rowEl(id); r?.focus({ preventScroll: true }); r?.scrollIntoView({ block: "nearest" });
+  if (st.open) openDetail(id);
+}
+addEventListener("keydown", (e) => {
+  if (document.querySelector(".sheet")) return;                 // kit handles Esc for sheets
+  const typing = e.target.closest?.("input, textarea, select");
+  if (e.key === "Escape") { if (typing) { e.target.blur(); return; } if (closePanel()) e.preventDefault(); return; }
+  if (typing || e.metaKey || e.ctrlKey || e.altKey || st.route !== "orders" || st.loading) {
+    if (e.key === "Enter" && e.target.matches?.("tr[data-goto]")) e.target.click();
+    return;
+  }
+  if (e.key === "/") { e.preventDefault(); el("q").focus(); }
+  else if (e.key === "j" || e.key === "ArrowDown" && e.target.matches?.("tr[data-id]")) { e.preventDefault(); moveSel(1); }
+  else if (e.key === "k" || e.key === "ArrowUp" && e.target.matches?.("tr[data-id]")) { e.preventDefault(); moveSel(-1); }
+  else if (e.key === "Enter" && (e.target.matches?.("tr[data-id]") || e.target === document.body)) { e.preventDefault(); openDetail(st.sel); }
+  else if ((e.key === "s" || e.key === "S") && st.open) markShipped(st.open);
+});
+
+addEventListener("hashchange", route);
+route(); renderKpis();
+// Simulated first load: real rows replace skeletons once the data "arrives".
+el("kpis").innerHTML = Array.from({ length: 4 }, () => `<div class="kpi"><div class="skel" style="height:12px;width:60%;margin:2px 0 8px"></div><div class="skel" style="height:22px;width:80%"></div></div>`).join("");
+setTimeout(() => { st.loading = false; renderKpis(); route(); }, 300);
+</script>
+</body>
+</html>

@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Faktura">
+<meta name="format-detection" content="telephone=no">
+<title>Faktura</title>
+<!--
+  base-design reference: surface = single-purpose tool (tests/cases/02-tool-invoice.md)
+  1 Primary screen: one page. Phone: Mina uppgifter row, Kund, Rader, Villkor, then a preview thumbnail;
+    sticky bottom bar with "Att betala" + "Ladda ner PDF". Desktop: form left (420px), sticky A4 preview right.
+  2 Primary action: "Ladda ner PDF" (window.print, print CSS prints only the invoice). Thumb: bottom bar on phone,
+    next to the total above the preview on desktop.
+  3 Sheets: Mina uppgifter (remembered, rarely edited) and the "Att betala" breakdown. Nothing gets its own page.
+  4 Empty state: "Inga rader än" + dashed "Lägg till rad" + "Fyll med exempel".
+  5 Explained number: Att betala → sheet with every row (antal × à-pris), netto, moms 25 %.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../references/tokens.css">
+<link rel="stylesheet" href="../../references/kit.css">
+<style>
+  /* ── phone first ─────────────────────────────── */
+  [hidden] { display: none !important; }   /* kit .btn/.field set display and beat the hidden attribute */
+  body { font: var(--t-body); }
+  .main { padding-bottom: 0; }
+  .topbar .icon svg { width: 20px; height: 20px; }
+  .stack { display: grid; gap: 12px; }
+  .pair { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
+  .pair-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pair > *, .pair-even > * { min-width: 0; }   /* date inputs have a wide intrinsic size */
+  input[type="date"].input { min-width: 0; }
+  .chips { margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); }   /* kit bleeds 20px; main gutter is 16 */
+  .link { border: 0; background: none; padding: 0 2px; min-height: 44px; color: var(--accent-text); font-weight: 500; justify-self: start; }
+  .meta { font: var(--t-small); color: var(--fg-3); }
+  .form-col .group-label { font: var(--t-h3); letter-spacing: -0.01em; color: var(--fg); padding: 28px 0 10px; margin: 0; }
+  .form-col .group-label:first-child { padding-top: 12px; }
+  .pv-label { margin: 0; padding-top: 32px; }
+  .seg button { min-height: 44px; }   /* kit's 38px segment fails the 44px touch rule (and audit) */
+
+  /* Mina uppgifter row */
+  .me-txt { display: grid; min-width: 0; }
+  .me-txt b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .me-txt small { font: var(--t-small); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .li .chev { margin-left: auto; flex: none; }
+
+  /* line items */
+  .lines { display: grid; }
+  .lines .swrap { border-radius: 0; box-shadow: 0 1px 0 var(--border); margin: 0 -3px; }   /* room for the inputs' 1px ring, which .swrap's overflow:hidden would clip */
+  .line { display: grid; gap: 8px; padding: 12px 3px; }
+  .line-top { display: flex; gap: 4px; align-items: center; }
+  .line-bot { display: grid; grid-template-columns: 76px 116px minmax(0, 1fr); gap: 8px; align-items: center; }
+  .line .input-wrap .input { padding-right: 36px; }
+  .line .affix { right: 12px; font-size: 14px; }
+  .line .amt { text-align: right; font-weight: 500; }
+  .x svg { width: 18px; height: 18px; }
+  .add-row { margin-top: 12px; }
+  .empty-rows { display: grid; gap: 8px; padding: 4px 0 0; }
+  .empty-rows p { margin: 0 0 4px; color: var(--fg-3); }
+  .empty-rows .btn-ghost { justify-self: center; }
+
+  .totals { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; padding: 16px 0 0; color: var(--fg-2); }
+  .totals .grand { color: var(--fg); font-weight: 600; font-size: 17px; }
+
+  /* result + actions */
+  .sum { border: 0; background: none; padding: 0 4px; min-height: 44px; text-align: left; display: grid; align-content: center; border-radius: var(--r-md); }
+  .sum .label { font: var(--t-caption); color: var(--fg-3); font-weight: 400; }
+  .sum .n { font: 600 20px/26px var(--font-sans); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sum:active { background: var(--bg-hover); }
+  .result { display: none; }
+  .bottom-bar { margin-top: 32px; }
+  .btn kbd { color: inherit; box-shadow: none; opacity: 0.6; }
+
+  /* A4 preview (paper keeps paper colours in dark mode, like a real sheet) */
+  .pv { position: relative; overflow: hidden; border-radius: 4px; box-shadow: var(--shadow-border), var(--shadow-sm); }
+  .paper {
+    position: absolute; top: 0; left: 0; transform-origin: 0 0; transform: scale(var(--s, 1));
+    width: 794px; min-height: 1123px; box-sizing: border-box; padding: 64px 64px 48px;
+    display: flex; flex-direction: column; background: #fff; color: #171717;
+    font: 400 13px/19px var(--font-sans); font-feature-settings: "tnum" 1; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .paper .ph { color: #b3b3b3; }
+  .p-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; }
+  .p-seller { font: 600 18px/24px var(--font-sans); letter-spacing: -0.02em; margin-bottom: 4px; }
+  .p-title { font: 600 32px/36px var(--font-sans); letter-spacing: -0.04em; }
+  .p-muted { color: #666; }
+  .p-meta { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; margin-top: 56px; }
+  .p-lbl { font-size: 12px; color: #7d7d7d; margin-bottom: 4px; }
+  .p-to b { font-weight: 600; }
+  .p-dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
+  .p-dl dt { color: #7d7d7d; } .p-dl dd { margin: 0; text-align: right; }
+  .p-table { width: 100%; border-collapse: collapse; margin-top: 48px; }
+  .p-table th { font-size: 12px; font-weight: 500; color: #7d7d7d; text-align: left; padding: 0 0 8px; border-bottom: 1px solid #171717; }
+  .p-table td { padding: 10px 0; border-bottom: 1px solid #ececec; vertical-align: top; }
+  .p-table .r { text-align: right; padding-left: 20px; white-space: nowrap; }
+  .p-sum { width: 300px; margin: 16px 0 0 auto; display: grid; grid-template-columns: 1fr auto; gap: 6px 0; }
+  .p-sum span:nth-child(even) { text-align: right; padding-left: 16px; }
+  .p-sum .g { font: 600 18px/24px var(--font-sans); letter-spacing: -0.02em; border-top: 1px solid #171717; padding-top: 10px; margin-top: 4px; }
+  .p-pay { margin-top: auto; padding-top: 40px; }
+  .p-pay-grid { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid #171717; border-bottom: 1px solid #ececec; }
+  .p-pay-grid b { display: block; font-weight: 600; font-size: 15px; }
+  .p-foot { margin-top: 20px; font-size: 12px; line-height: 18px; color: #7d7d7d; display: flex; flex-wrap: wrap; gap: 2px 16px; }
+
+  /* breakdown sheet */
+  .calc { display: grid; gap: 12px; }
+  .calc-row { display: flex; justify-content: space-between; gap: 16px; }
+  .calc-row small { display: block; color: var(--fg-3); font: var(--t-small); }
+  .calc-row .num { font-weight: 500; }
+  .calc-total { padding-top: 12px; box-shadow: 0 -1px 0 var(--border); }
+  .calc-total .num { font: 600 20px/26px var(--font-sans); letter-spacing: -0.02em; }
+
+  /* ── desktop ─────────────────────────────────── */
+  @media (min-width: 761px) {
+    body { font: var(--t-ui); }
+    .pair { grid-template-columns: 104px minmax(0, 1fr); }
+    .line-bot { grid-template-columns: 84px 124px minmax(0, 1fr); }
+    .line { padding: 10px 3px; }
+    .x { width: 36px; }
+  }
+  @media (min-width: 960px) {
+    .main { max-width: 1100px; margin: 0 auto; }
+    .tool { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 56px; align-items: start; }
+    .preview-col { position: sticky; top: 72px; padding-top: 4px; }
+    .result { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .result .sum { margin-right: auto; }
+    .result .sum .n { font-size: 24px; line-height: 30px; }
+    .pv-label, .bottom-bar { display: none; }
+    .form-col { padding-bottom: 48px; }
+    @media (hover: hover) { .sum:hover { background: var(--bg-hover); } .link:hover { text-decoration: underline; } }
+  }
+
+  /* ── print: only the invoice, at real A4 size ── */
+  @page { size: A4; margin: 0; }
+  @media print {
+    html, body { background: #fff !important; }
+    body::before, .topbar, .form-col, .bottom-bar, .result, .pv-label, .toasts, #overlay-root { display: none !important; }
+    .main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+    .tool { display: block !important; }
+    .preview-col { position: static !important; padding: 0 !important; }
+    .pv { width: auto !important; height: auto !important; box-shadow: none !important; border-radius: 0; overflow: visible; }
+    .paper { position: static; transform: none !important; width: 210mm; min-height: 297mm; }
+  }
+</style>
+</head>
+<body>
+<main class="main">
+  <header class="topbar">
+    <h1>Faktura</h1>
+    <button type="button" class="btn btn-ghost" id="reset"></button>
+    <button type="button" class="btn btn-ghost btn-icon icon" id="theme" aria-label="Byt till mörkt tema"></button>
+  </header>
+
+  <div class="tool">
+    <form class="form-col" id="form" autocomplete="off" onsubmit="return false">
+      <h2 class="group-label">Mina uppgifter</h2>
+      <div class="group">
+        <button type="button" class="li" id="me-row"></button>
+      </div>
+
+      <h2 class="group-label">Kund</h2>
+      <div class="stack">
+        <div class="chips" id="recent" hidden></div>
+        <label class="field"><span class="label">Namn</span>
+          <input class="input" data-bind="cust.name" autocomplete="off" enterkeyhint="next"></label>
+        <label class="field"><span class="label">Adress</span>
+          <input class="input" data-bind="cust.street" autocomplete="off" enterkeyhint="next"></label>
+        <div class="pair">
+          <label class="field"><span class="label">Postnr</span>
+            <input class="input" data-bind="cust.zip" inputmode="numeric" autocomplete="off" enterkeyhint="next"></label>
+          <label class="field"><span class="label">Ort</span>
+            <input class="input" data-bind="cust.city" autocomplete="off" enterkeyhint="next"></label>
+        </div>
+        <label class="field" id="ref-field" hidden><span class="label">Er referens</span>
+          <input class="input" data-bind="cust.ref" autocomplete="off" enterkeyhint="next"></label>
+        <button type="button" class="link" id="ref-add">+ Er referens</button>
+      </div>
+
+      <h2 class="group-label">Rader</h2>
+      <div id="rows"></div>
+      <div class="totals" id="totals"></div>
+
+      <h2 class="group-label">Villkor</h2>
+      <div class="stack">
+        <div class="pair-even">
+          <label class="field"><span class="label">Fakturanummer</span>
+            <input class="input mono" data-bind="no" autocomplete="off" enterkeyhint="next"></label>
+          <label class="field"><span class="label">Fakturadatum</span>
+            <input class="input" type="date" data-bind="date"></label>
+        </div>
+        <div class="field">
+          <span class="label" id="terms-l">Betalningsvillkor</span>
+          <div class="seg" id="terms" role="group" aria-labelledby="terms-l">
+            <button type="button" data-terms="10">10 dagar</button><button type="button" data-terms="20">20 dagar</button><button type="button" data-terms="30">30 dagar</button>
+          </div>
+          <span class="meta" id="due"></span>
+        </div>
+      </div>
+    </form>
+
+    <section class="preview-col" aria-label="Förhandsgranskning">
+      <div class="result">
+        <button type="button" class="sum" data-explain><span class="label">Att betala</span><span class="n" data-total></span></button>
+        <button type="button" class="btn btn-primary" data-print>Ladda ner PDF <kbd>⌘P</kbd></button>
+      </div>
+      <h2 class="group-label pv-label">Förhandsgranskning</h2>
+      <div class="pv" id="pv"><article class="paper" id="paper"></article></div>
+    </section>
+  </div>
+
+  <div class="bottom-bar">
+    <button type="button" class="sum" data-explain><span class="label">Att betala</span><span class="n" data-total></span></button>
+    <button type="button" class="btn btn-primary btn-lg" data-print>Ladda ner PDF</button>
+  </div>
+</main>
+
+<script type="module">
+import { openSheet, closeSheet, toast, gestures, isMobile, buzz } from "../../references/kit.js";
+
+/* ── storage (never throws: private mode, blocked storage) ── */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const KEY = { me: "faktura.me", draft: "faktura.draft", recent: "faktura.recent", theme: "faktura.theme" };
+
+/* ── format (sv-SE) ── */
+const kr = new Intl.NumberFormat("sv-SE", { style: "currency", currency: "SEK" });
+const qf = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 });
+const num = (v) => { const s = String(v ?? "").replace(/[\s ]/g, "").replace(",", "."); if (!s) return 0; const n = Number(s); return Number.isFinite(n) ? n : NaN; };
+const round = (n) => Math.round(n * 100) / 100;
+const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const bump = (no) => /\d+(?!.*\d)/.test(no) ? no.replace(/(\d+)(?!.*\d)/, (m) => String(+m + 1).padStart(m.length, "0")) : no;
+const VAT = 0.25;
+
+/* ── state ── */
+const emptyMe = () => ({ name: "", org: "", street: "", zip: "", city: "", email: "", bg: "", fskatt: true });
+const blankInv = (no) => ({ no: no || `${new Date().getFullYear()}-001`, date: iso(new Date()), terms: 30, cust: { name: "", street: "", zip: "", city: "", ref: "" }, rows: [] });
+let me = { ...emptyMe(), ...LS.get(KEY.me, {}) };
+let inv = LS.get(KEY.draft, null) || blankInv();
+let recent = LS.get(KEY.recent, []);
+let uid = Date.now();
+const newId = () => "r" + (uid++).toString(36);
+const pristine = () => !inv.rows.length && !Object.values(inv.cust).some((v) => v.trim());
+if (pristine()) inv.date = iso(new Date());   // an untouched draft always starts today
+
+const totals = () => {
+  const lines = inv.rows.map((r) => ({ ...r, qn: num(r.q), pn: num(r.p) })).map((r) => ({ ...r, amt: Number.isFinite(r.qn * r.pn) ? round(r.qn * r.pn) : 0 }));
+  const net = round(lines.reduce((s, r) => s + r.amt, 0)); const vat = round(net * VAT);
+  return { lines, net, vat, sum: round(net + vat) };
+};
+const vatNo = (org) => { const d = String(org).replace(/\D/g, "").slice(-10); return d.length === 10 ? `SE${d}01` : ""; };
+const $ = (s, r = document) => r.querySelector(s);
+const save = () => LS.set(KEY.draft, inv);
+
+/* ── Mina uppgifter row ── */
+const chev = `<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>`;
+function renderMe() {
+  const sub = [me.org && `Org.nr ${me.org}`, me.bg && `Bankgiro ${me.bg}`].filter(Boolean).join(" · ");
+  $("#me-row").innerHTML = me.name
+    ? `<span class="me-txt"><b>${esc(me.name)}</b><small>${esc(sub || "Lägg till org.nr och bankgiro")}</small></span>${chev}`
+    : `<span class="me-txt"><b>Lägg till dina uppgifter</b><small>Sparas till nästa gång</small></span>${chev}`;
+}
+
+/* ── customer + terms inputs ── */
+const get = (path) => path.split(".").reduce((o, k) => o[k], inv);
+const set = (path, v) => { const ks = path.split("."); const last = ks.pop(); ks.reduce((o, k) => o[k], inv)[last] = v; };
+function renderInputs() {
+  document.querySelectorAll("[data-bind]").forEach((el) => { el.value = get(el.dataset.bind) ?? ""; });
+  const hasRef = !!inv.cust.ref; $("#ref-field").hidden = !hasRef; $("#ref-add").hidden = hasRef;
+  renderRecent();
+}
+function renderRecent() {
+  const list = recent.filter((c) => c.name);
+  $("#recent").hidden = !list.length;
+  $("#recent").innerHTML = list.map((c, i) => `<button type="button" class="chip" data-recent="${i}" aria-pressed="${c.name === inv.cust.name}">${esc(c.name)}</button>`).join("");
+}
+
+/* ── line items ── */
+const xIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+function renderRows() {
+  const box = $("#rows");
+  if (!inv.rows.length) {
+    box.innerHTML = `<div class="empty-rows"><p>Inga rader än.</p>
+      <button type="button" class="add-row" data-add>Lägg till rad</button></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="lines">${inv.rows.map((r) => `
+    <div class="swrap" data-swipe="row" data-id="${r.id}">
+      <button type="button" class="sdel" data-del="${r.id}" tabindex="-1">Ta bort</button>
+      <div class="srow line">
+        <div class="line-top">
+          <input class="input" data-k="d" value="${esc(r.d)}" placeholder="Beskrivning" aria-label="Beskrivning" enterkeyhint="next">
+          <button type="button" class="btn btn-ghost btn-icon x" data-del="${r.id}" aria-label="Ta bort rad">${xIcon}</button>
+        </div>
+        <div class="line-bot">
+          <div class="input-wrap"><input class="input" data-k="q" value="${esc(r.q)}" inputmode="decimal" aria-label="Timmar" enterkeyhint="next"><span class="affix">h</span></div>
+          <div class="input-wrap"><input class="input" data-k="p" value="${esc(r.p)}" inputmode="decimal" aria-label="À-pris per timme" enterkeyhint="done"><span class="affix">kr</span></div>
+          <span class="amt num" data-amt></span>
+        </div>
+      </div>
+    </div>`).join("")}</div>
+    <button type="button" class="add-row" data-add>Lägg till rad</button>`;
+}
+
+/* ── preview ── */
+function renderPaper(t) {
+  const due = addDays(inv.date, inv.terms), c = inv.cust;
+  const ph = (v, p) => v ? esc(v) : `<span class="ph">${p}</span>`;
+  const cityLine = (o) => [o.zip, o.city].filter(Boolean).join(" ");
+  const filled = t.lines.filter((r) => r.d || r.qn || r.pn);
+  const vno = vatNo(me.org);
+  $("#paper").innerHTML = `
+    <header class="p-head">
+      <div><div class="p-seller">${ph(me.name, "Ditt namn eller företag")}</div>
+        <div class="p-muted">${ph(me.street, "Adress")}<br>${ph(cityLine(me), "Postnr och ort")}</div></div>
+      <div class="p-title">Faktura</div>
+    </header>
+    <section class="p-meta">
+      <div class="p-to"><div class="p-lbl">Faktureras till</div>
+        <b>${ph(c.name, "Kundens namn")}</b><br>${ph(c.street, "Adress")}<br>${ph(cityLine(c), "Postnr och ort")}
+        ${c.ref ? `<br><span class="p-muted">Er referens: ${esc(c.ref)}</span>` : ""}</div>
+      <dl class="p-dl">
+        <dt>Fakturanummer</dt><dd class="mono">${ph(inv.no, "–")}</dd>
+        <dt>Fakturadatum</dt><dd>${esc(inv.date)}</dd>
+        <dt>Förfallodatum</dt><dd>${esc(due)}</dd>
+        <dt>Villkor</dt><dd>${inv.terms} dagar netto</dd>
+      </dl>
+    </section>
+    <table class="p-table">
+      <thead><tr><th>Beskrivning</th><th class="r">Antal</th><th class="r">À-pris</th><th class="r">Belopp</th></tr></thead>
+      <tbody>${filled.length ? filled.map((r) => `<tr><td>${ph(r.d, "Beskrivning")}</td><td class="r">${qf.format(r.qn || 0)} h</td><td class="r">${kr.format(r.pn || 0)}</td><td class="r">${kr.format(r.amt)}</td></tr>`).join("")
+        : `<tr><td class="ph">Inga rader än</td><td></td><td></td><td></td></tr>`}</tbody>
+    </table>
+    <div class="p-sum">
+      <span>Netto</span><span>${kr.format(t.net)}</span>
+      <span>Moms 25 %</span><span>${kr.format(t.vat)}</span>
+      <span class="g">Att betala</span><span class="g">${kr.format(t.sum)}</span>
+    </div>
+    <section class="p-pay"><div class="p-pay-grid">
+      <div><div class="p-lbl">Bankgiro</div><b>${ph(me.bg, "–")}</b></div>
+      <div><div class="p-lbl">Förfallodatum</div><b>${esc(due)}</b></div>
+      <div><div class="p-lbl">Att betala</div><b>${kr.format(t.sum)}</b></div>
+      <div><div class="p-lbl">Meddelande</div><b class="mono">${ph(inv.no, "–")}</b></div>
+    </div></section>
+    <footer class="p-foot">
+      ${me.name ? `<span>${esc(me.name)}</span>` : ""}${me.org ? `<span>Org.nr ${esc(me.org)}</span>` : ""}${vno ? `<span>Momsreg.nr ${vno}</span>` : ""}
+      ${me.fskatt ? "<span>Godkänd för F-skatt</span>" : ""}${me.email ? `<span>${esc(me.email)}</span>` : ""}
+    </footer>`;
+  fitPaper();
+}
+function fitPaper() {
+  const pv = $("#pv"), paper = $("#paper"), w = pv.parentElement.clientWidth;
+  let s = w / 794;
+  if (matchMedia("(min-width: 960px)").matches) s = Math.min(s, (innerHeight - 72 - 64 - 24) / 1123);
+  s = Math.min(1, s);
+  paper.style.setProperty("--s", s);
+  pv.style.width = Math.floor(794 * s) + "px";
+  pv.style.height = Math.ceil(paper.offsetHeight * s) + "px";
+  $(".result").style.width = pv.style.width;   // keep the action aligned with the paper
+}
+new ResizeObserver(fitPaper).observe($(".preview-col"));
+addEventListener("resize", fitPaper);
+
+/* ── live update: amounts, totals, preview, save ── */
+function update() {
+  const t = totals();
+  t.lines.forEach((r) => {
+    const w = document.querySelector(`.swrap[data-id="${r.id}"]`); if (!w) return;
+    $("[data-amt]", w).textContent = kr.format(r.amt);
+    $('[data-k="q"]', w).setAttribute("aria-invalid", Number.isNaN(r.qn));
+    $('[data-k="p"]', w).setAttribute("aria-invalid", Number.isNaN(r.pn));
+  });
+  $("#totals").innerHTML = inv.rows.length
+    ? `<span>Netto</span><span class="num">${kr.format(t.net)}</span><span>Moms 25 %</span><span class="num">${kr.format(t.vat)}</span><span class="grand">Att betala</span><span class="grand num">${kr.format(t.sum)}</span>`
+    : "";
+  document.querySelectorAll("[data-total]").forEach((el) => (el.textContent = kr.format(t.sum)));
+  $("#due").textContent = `Förfaller ${addDays(inv.date, inv.terms)}`;
+  document.querySelectorAll("[data-terms]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.terms === inv.terms));
+  const pr = pristine(), rb = $("#reset");   // same slot: sample data while empty, Rensa once there is something
+  rb.textContent = pr ? "Fyll med exempel" : "Rensa"; rb.toggleAttribute("data-sample", pr);
+  renderPaper(t);
+  save();
+}
+const renderAll = () => { renderMe(); renderInputs(); renderRows(); update(); };
+
+/* ── actions ── */
+function addRow() {
+  const last = inv.rows[inv.rows.length - 1];
+  const r = { id: newId(), d: "", q: "", p: last ? last.p : "" };   // price carries over from the row above
+  inv.rows.push(r); renderRows(); update(); buzz(4);
+  const input = $(`.swrap[data-id="${r.id}"] [data-k="d"]`);
+  input.focus({ preventScroll: true }); input.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+function removeRow(id) {
+  const prev = structuredClone(inv.rows);
+  inv.rows = inv.rows.filter((r) => r.id !== id); renderRows(); update();
+  toast("Rad borttagen", () => { inv.rows = prev; renderRows(); update(); }, "Ångra");
+}
+function resetInvoice() {
+  const prev = structuredClone(inv);
+  inv = blankInv(bump(inv.no)); renderAll();
+  toast("Fakturan rensad", () => { inv = prev; renderAll(); }, "Ångra");
+}
+function fillSample() {
+  if (!me.name) { me = { name: "Lina Berg Design", org: "900412-3586", street: "Södermannagatan 12", zip: "116 23", city: "Stockholm", email: "lina@linabergdesign.se", bg: "5123-4567", fskatt: true }; LS.set(KEY.me, me); }
+  inv.cust = { name: "Kaffebolaget Mälardalen AB", street: "Kungsgatan 44", zip: "753 21", city: "Uppsala", ref: "Johan Ek" };
+  inv.rows = [
+    { id: newId(), d: "Webbdesign, ny startsida", q: "18", p: "950" },
+    { id: newId(), d: "Utveckling av bokningsflöde", q: "24", p: "950" },
+    { id: newId(), d: "Projektledning och möten", q: "6", p: "850" },
+  ];
+  renderAll(); toast("Exempel ifyllt", () => { inv = blankInv(inv.no); renderAll(); }, "Ångra");
+}
+
+const meFields = [
+  ["name", "Namn eller företag", 'autocomplete="organization" enterkeyhint="next"'],
+  ["org", "Org.nr eller personnummer", 'inputmode="numeric" autocomplete="off" enterkeyhint="next"'],
+  ["street", "Adress", 'autocomplete="address-line1" enterkeyhint="next"'],
+];
+function editMe() {
+  const f = ([k, l, a]) => `<label class="field"><span class="label">${l}</span><input class="input" name="${k}" value="${esc(me[k])}" ${a}></label>`;
+  const s = openSheet({
+    title: "Mina uppgifter",
+    body: `${meFields.map(f).join("")}
+      <div class="pair">${f(["zip", "Postnr", 'inputmode="numeric" autocomplete="postal-code" enterkeyhint="next"'])}${f(["city", "Ort", 'autocomplete="address-level2" enterkeyhint="next"'])}</div>
+      ${f(["email", "E-post", 'type="email" inputmode="email" autocomplete="email" enterkeyhint="next"'])}
+      ${f(["bg", "Bankgiro", 'inputmode="numeric" autocomplete="off" enterkeyhint="done"'])}
+      <label class="li" style="padding:0;min-height:56px"><span>Godkänd för F-skatt</span><input class="switch" type="checkbox" name="fskatt" ${me.fskatt ? "checked" : ""} style="margin-left:auto"></label>`,
+    foot: `<button type="button" class="btn btn-ghost btn-lg" id="me-clear" style="flex:none">Rensa</button><button type="button" class="btn btn-primary btn-lg" id="me-save">Spara</button>`,
+  });
+  $("[data-close]", s)?.setAttribute("aria-label", "Stäng");   // kit hardcodes the English label
+  const read = () => { const o = {}; s.querySelectorAll("input[name]").forEach((i) => (o[i.name] = i.type === "checkbox" ? i.checked : i.value.trim())); return o; };
+  const commit = () => { me = { ...emptyMe(), ...read() }; LS.set(KEY.me, me); closeSheet(); renderMe(); update(); buzz(8); toast("Sparat till nästa gång"); };
+  $("#me-save", s).onclick = commit;
+  s.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey || e.target.name === "bg")) { e.preventDefault(); commit(); } });
+  $("#me-clear", s).onclick = () => {
+    const prev = me; me = emptyMe(); LS.set(KEY.me, me); closeSheet(); renderMe(); update();
+    toast("Dina uppgifter rensade", () => { me = prev; LS.set(KEY.me, me); renderMe(); update(); }, "Ångra");
+  };
+}
+
+function explain() {
+  const t = totals();
+  const rows = t.lines.filter((r) => r.amt).map((r) => `<div class="calc-row"><span>${esc(r.d || "Rad utan beskrivning")}<small>${qf.format(r.qn)} h × ${kr.format(r.pn)}</small></span><span class="num">${kr.format(r.amt)}</span></div>`).join("");
+  const s = openSheet({
+    title: "Att betala",
+    body: `<div class="calc">${rows || '<p class="meta" style="margin:0">Inga rader med belopp än.</p>'}
+      <div class="calc-row calc-total"><span>Netto<small>Summan av raderna</small></span><span class="num" style="font:inherit;font-weight:500">${kr.format(t.net)}</span></div>
+      <div class="calc-row"><span>Moms 25 %<small>${kr.format(t.net)} × 0,25</small></span><span class="num">${kr.format(t.vat)}</span></div>
+      <div class="calc-row calc-total"><span>Att betala<small>Netto + moms</small></span><span class="num">${kr.format(t.sum)}</span></div></div>`,
+  });
+  $("[data-close]", s)?.setAttribute("aria-label", "Stäng");
+}
+
+function download() {
+  const t = totals();
+  if (!me.name) { toast("Fyll i dina uppgifter först"); return editMe(); }
+  if (!inv.cust.name.trim()) { toast("Skriv kundens namn först"); const i = $('[data-bind="cust.name"]'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: "center" }); return; }
+  if (!t.sum) { toast("Lägg till minst en rad med belopp"); return; }
+  if (t.lines.some((r) => Number.isNaN(r.qn) || Number.isNaN(r.pn))) { toast("Rätta de rödmarkerade beloppen först"); return; }
+  window.print();   // the dialog offers "Spara som PDF"; print CSS prints only the invoice
+}
+let prevTitle = document.title;
+addEventListener("beforeprint", () => { prevTitle = document.title; document.title = `Faktura ${inv.no} ${inv.cust.name}`.trim(); fitPaper(); });
+addEventListener("afterprint", () => {
+  document.title = prevTitle; fitPaper();
+  if (inv.cust.name.trim()) { recent = [inv.cust, ...recent.filter((c) => c.name !== inv.cust.name)].slice(0, 5); LS.set(KEY.recent, recent); renderRecent(); }
+});
+
+/* ── theme: follows the system, manual override remembered ── */
+const sun = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
+const moon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>`;
+const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+function applyTheme(t) {
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const d = isDark(); const b = $("#theme");
+  b.innerHTML = d ? sun : moon; b.setAttribute("aria-label", d ? "Byt till ljust tema" : "Byt till mörkt tema");
+  if (t) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => (m.content = d ? "#0a0a0a" : "#ffffff"));
+}
+applyTheme(LS.get(KEY.theme, null));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(document.documentElement.dataset.theme));
+
+/* ── events ── */
+const form = $("#form");
+form.addEventListener("input", (e) => {
+  const el = e.target;
+  if (el.dataset.bind) { set(el.dataset.bind, el.value); if (el.dataset.bind === "cust.name") renderRecent(); }
+  else if (el.dataset.k) { const r = inv.rows.find((x) => x.id === el.closest(".swrap").dataset.id); if (r) r[el.dataset.k] = el.value; }
+  update();
+});
+form.addEventListener("change", (e) => { if (e.target.dataset.bind === "date" && !e.target.value) { inv.date = iso(new Date()); e.target.value = inv.date; update(); } });
+form.addEventListener("keydown", (e) => {   // Enter in the last field of the last row adds a row
+  if (e.key !== "Enter" || e.target.dataset.k !== "p") return;
+  e.preventDefault();
+  const w = e.target.closest(".swrap"); if (w === $(".lines .swrap:last-child")) addRow(); else e.target.blur();
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.del) removeRow(b.dataset.del);
+  else if (b.hasAttribute("data-add")) addRow();
+  else if (b.hasAttribute("data-sample")) fillSample();
+  else if (b.hasAttribute("data-print")) download();
+  else if (b.hasAttribute("data-explain")) explain();
+  else if (b.dataset.terms) { inv.terms = +b.dataset.terms; buzz(4); update(); }
+  else if (b.dataset.recent) { inv.cust = { ref: "", ...recent[+b.dataset.recent] }; renderInputs(); update(); }
+  else if (b.id === "me-row") editMe();
+  else if (b.id === "reset") resetInvoice();
+  else if (b.id === "ref-add") { $("#ref-field").hidden = false; b.hidden = true; $('[data-bind="cust.ref"]').focus(); }
+  else if (b.id === "theme") { const t = isDark() ? "light" : "dark"; LS.set(KEY.theme, t); applyTheme(t); }
+});
+gestures.onRowDelete = removeRow;
+
+renderAll();
+</script>
+</body>
+</html>

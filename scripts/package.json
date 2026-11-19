@@ -1,0 +1,6 @@
+{
+  "name": "base-design-audit",
+  "private": true,
+  "type": "module",
+  "dependencies": { "playwright-core": "1.57.0" }
+}

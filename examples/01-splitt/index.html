@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Splitt">
+<meta name="format-detection" content="telephone=no">
+<title>Splitt</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../references/tokens.css">
+<link rel="stylesheet" href="../../references/kit.css">
+<style>
+  /* phone body is 15px (SKILL §2); tokens.css sets 14px for every width */
+  @media (max-width: 760px) { body { font: var(--t-body); } }
+
+  .view[hidden], .side[hidden] { display: none; }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c, var(--data-0)); }
+
+  /* hero extras */
+  .hero { color: inherit; font: inherit; }
+  .hero .meta { margin-top: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font: var(--t-caption); color: var(--fg-3); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* expense list, grouped by day */
+  .day { padding-inline: 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .day .num { color: var(--fg-3); }
+  .list { display: grid; margin: 0 -8px; }
+  .xrow { width: 100%; display: flex; align-items: center; gap: 12px; padding: 0 8px; border: 0; border-radius: var(--r-lg); text-align: left; color: inherit; font: inherit; }
+  .xrow:active { background: var(--bg-hover); }
+  .cat { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--bg-hover); color: var(--fg-2); }
+  .cat svg { width: 18px; height: 18px; }
+  .xt { flex: 1; min-width: 0; }
+  .xt b { display: block; font-size: 16px; line-height: 22px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .xt small { display: block; font-size: 13px; line-height: 18px; color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .amt { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .amt.pay { color: var(--fg-3); font-weight: 500; }
+  .list-end { margin-top: var(--s-6); }
+
+  /* avatars: tinted with the person's fixed data colour */
+  .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 13px; font-weight: 600;
+        background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--fg); }
+  .li .who { flex: 1; min-width: 0; }
+  .li .who small { display: block; font-size: 13px; color: var(--fg-3); }
+  .li .v.pos { color: var(--green); } .li .v.neg { color: var(--red); }
+  .tag { font: var(--t-caption); color: var(--fg-3); margin-left: 6px; }
+
+  /* settle-up rows */
+  .tr { cursor: default; box-sizing: border-box; }   /* kit .li is width:100% + padding without border-box; only buttons escape it */
+  .tr .names { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tr .arr { color: var(--fg-3); }
+  .tr .v { color: var(--fg); font-weight: 600; margin-left: 0; }
+  .tr .btn { min-height: 36px; padding: 0 12px; font-size: 14px; position: relative; }
+  .tr .btn::after { content: ""; position: absolute; inset: -4px -2px; }   /* 44px hit area */
+  .tr:active { background: none; }
+  .copy-btn { width: 100%; margin-top: var(--s-4); }
+  .note { font: var(--t-small); color: var(--fg-3); padding: var(--s-2) var(--s-1) 0; }
+
+  /* sheets */
+  .chips { scroll-padding-inline: var(--s-5); }       /* kit: snap ignores the bleed padding without this */
+  .li .chev { margin-left: auto; } .li .v + .chev { margin-left: 0; }   /* kit: chevron only right-aligns after a .v */
+  .chips.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; }
+  .seg button { min-height: 40px; }                     /* kit's 38px fails the 44px tap rule on phone */
+  .live { font: var(--t-small); color: var(--fg-2); min-height: 18px; }
+  .live.bad { color: var(--red); }
+  .datestep { display: flex; align-items: center; gap: 8px; }
+  .pill { position: relative; flex: 1; height: 44px; border-radius: var(--r-pill); background: var(--bg-hover); display: grid; place-items: center; font-weight: 500; }
+  .pill input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; }
+  .sheet-foot .del { flex: none; padding: 0 18px; }
+  .bk { display: grid; }
+  .bk-row { display: flex; align-items: center; gap: 12px; min-height: 56px; box-shadow: inset 0 -1px 0 var(--border); }
+  .bk-row .who { flex: 1; min-width: 0; }
+  .bk-row .who small { display: block; font-size: 13px; color: var(--fg-3); }
+  .bk-row b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bk-total { display: flex; justify-content: space-between; padding-top: 12px; font-weight: 600; }
+  .namechips .chip svg { width: 14px; height: 14px; color: var(--fg-3); }
+  .addname { display: flex; gap: 8px; }
+  .addname .input { flex: 1; }
+  .opt { width: 100%; border: 0; background: none; text-align: left; font: inherit; font-size: 16px; color: inherit; }
+  .opt:active { background: var(--bg-hover); }
+  .danger-text { color: var(--red); }
+
+  .empty h2 { font: var(--t-h2); letter-spacing: -0.02em; color: var(--fg); margin: 4px 0 0; }
+  .empty p { margin: 0 0 8px; max-width: 30ch; }
+  .empty .btn-lg { width: min(100%, 320px); }
+
+  .sidebar .trip { padding: 8px 8px 12px; font-weight: 600; font-size: 14px; letter-spacing: -0.01em; }
+  .sidebar kbd { margin-left: auto; }
+  .side { display: none; }
+
+  @media (hover: hover) {
+    .xrow:hover, .opt:hover { background: var(--bg-hover); }
+  }
+  @media (min-width: 761px) {
+    .narrow { max-width: 640px; }
+    .input.input-xl { height: 56px; font-size: 28px; }   /* kit's desktop .input rule flattens .input-xl to 40px */
+    .seg button { min-height: 32px; }
+    .tr .btn { min-height: 32px; }
+    .pill { height: 36px; }
+  }
+  @media (min-width: 1100px) {
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; }
+    .side:not([hidden]) { display: block; position: sticky; top: 72px; }
+    .side .group-label { padding-top: var(--s-4); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Main">
+    <div class="trip" id="sb-trip">Splitt</div>
+    <button class="btn btn-primary" data-act="add" style="margin-bottom:12px">New expense <kbd style="color:inherit;box-shadow:none;opacity:.6">N</kbd></button>
+    <button class="nav" data-tab="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Expenses<kbd>1</kbd></button>
+    <button class="nav" data-tab="settle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-4-4M20 17H4l4 4"/></svg>Settle up<kbd>2</kbd></button>
+    <button class="nav" data-tab="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6.5 6.5 0 013.5 5.5"/></svg>People<kbd>3</kbd></button>
+    <button class="nav" data-tab="trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-11 4 6 3-4 5 9z"/></svg>Trip<kbd>4</kbd></button>
+  </aside>
+  <main class="main">
+    <header class="topbar"><h1 id="title">Splitt</h1></header>
+    <section class="view" id="v-expenses"></section>
+    <section class="view narrow" id="v-settle" hidden></section>
+    <section class="view narrow" id="v-people" hidden></section>
+    <section class="view narrow" id="v-trip" hidden></section>
+  </main>
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab" data-tab="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Expenses</button>
+    <button class="tab" data-tab="settle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-4-4M20 17H4l4 4"/></svg>Settle up</button>
+    <button class="tab tab-add" data-act="add" aria-label="Add expense"><span>＋</span></button>
+    <button class="tab" data-tab="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14.5a6.5 6.5 0 013.5 5.5"/></svg>People</button>
+    <button class="tab" data-tab="trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-11 4 6 3-4 5 9z"/></svg>Trip</button>
+  </nav>
+</div>
+<div id="overlay-root"></div>
+
+<script type="module">
+import { openSheet, closeSheet, toast, gestures, copyText, buzz, isMobile } from "../../references/kit.js";
+
+/* ── data ─────────────────────────────────────────────── */
+// Amounts are stored in öre (integers). Everything lives in localStorage on this device;
+// "Copy trip link" packs a snapshot of the trip into the URL so friends can open it.
+const KEY = "splitt:v1";
+let S = null;                     // the trip: { name, me, people:[{id,name}], items:[…] }
+let theme = "system";
+try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) { S = saved.trip || null; theme = saved.theme || "system"; } } catch {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ trip: S, theme })); } catch {} };
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+const CATS = {
+  food: { label: "Food", icon: '<path d="M7 3v8M4.5 3v5a2.5 2.5 0 005 0V3M7 11v10M17 3c-2.2 1.2-3 4-3 8h3v10"/>' },
+  travel: { label: "Travel", icon: '<rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5M7 17v2M17 17v2"/>' },
+  stay: { label: "Stay", icon: '<path d="M3 19V6M3 14h18v5M21 14v-1a3 3 0 00-3-3h-7v4"/><circle cx="7" cy="11" r="1.5"/>' },
+  fun: { label: "Fun", icon: '<path d="M3 20l6-11 4 6 3-4 5 9z"/>' },
+  other: { label: "Other", icon: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.2"/>' },
+};
+const PAY_ICON = '<path d="M4 7h16l-4-4M20 17H4l4 4"/>';
+const svg = (paths, w = 18) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const CHEV = '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3l5 5-5 5"/></svg>';
+
+function sampleTrip() {
+  const P = ["Ali", "Sara", "Jonas", "Elin", "Omar"].map((name, i) => ({ id: "p" + i, name }));
+  const all = P.map((p) => p.id);
+  const e = (date, desc, cat, kr, payer, split = all) => ({ id: uid(), kind: "exp", date, desc, cat, amt: kr * 100, payer, split });
+  return {
+    name: "Åre ski weekend", me: "p0", people: P,
+    items: [
+      e("2026-11-13", "Airbnb, 3 nights", "stay", 9600, "p0"),
+      e("2026-11-13", "Taxi from the station", "travel", 420, "p2"),
+      e("2026-11-13", "Groceries at ICA", "food", 1284, "p1"),
+      e("2026-11-14", "Ski passes, 2 days", "fun", 4360, "p3", ["p0", "p1", "p2", "p3"]),
+      e("2026-11-14", "Lunch on the mountain", "food", 815, "p4"),
+      e("2026-11-14", "Dinner at Villa Tottebo", "food", 2340, "p0"),
+      e("2026-11-14", "Drinks", "food", 640, "p2", ["p0", "p1", "p2"]),
+      e("2026-11-15", "Breakfast groceries", "food", 386, "p3"),
+      e("2026-11-15", "Ski rental", "fun", 2250, "p3", ["p0", "p1", "p2", "p3"]),
+      e("2026-11-15", "Spa entry", "fun", 1250, "p1", ["p1", "p3"]),
+      e("2026-11-15", "Taxi to town", "travel", 380, "p4"),
+      e("2026-11-16", "Pizza before the train", "food", 712, "p2"),
+    ],
+  };
+}
+
+/* ── maths ────────────────────────────────────────────── */
+const nf0 = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 0 });
+const nf2 = new Intl.NumberFormat("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const kr = (o, exact = false) => (exact && o % 100 ? nf2.format(o / 100) : nf0.format(Math.round(o / 100))) + " kr";
+const signed = (o) => (Math.round(o / 100) > 0 ? "+" : Math.round(o / 100) < 0 ? "−" : "") + kr(Math.abs(o));
+const parseAmt = (s) => { const n = parseFloat(String(s).replace(/[\s ]/g, "").replace(",", ".")); return isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const person = (id) => S.people.find((p) => p.id === id) || { id, name: "?" };
+const nameOf = (id) => (id === S.me ? "You" : person(id).name);
+const color = (id) => `var(--data-${(S.people.findIndex((p) => p.id === id) % 7) + 1})`;
+const todayISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const dayLabel = (iso) => new Date(iso + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+const shiftDay = (iso, d) => { const t = new Date(iso + "T12:00"); t.setDate(t.getDate() + d); return t.toISOString().slice(0, 10); };
+
+function shares(it) {               // equal split in öre; leftover öre go to the first people
+  const n = it.split.length, base = Math.floor(it.amt / n), r = it.amt - base * n, out = {};
+  it.split.forEach((id, i) => (out[id] = base + (i < r ? 1 : 0)));
+  return out;
+}
+function ledger() {
+  const L = {}; S.people.forEach((p) => (L[p.id] = { paid: 0, share: 0, sent: 0, got: 0 }));
+  for (const it of S.items) {
+    if (it.kind === "pay") { L[it.from] && (L[it.from].sent += it.amt); L[it.to] && (L[it.to].got += it.amt); continue; }
+    L[it.payer] && (L[it.payer].paid += it.amt);
+    for (const [id, o] of Object.entries(shares(it))) L[id] && (L[id].share += o);
+  }
+  for (const v of Object.values(L)) v.net = v.paid - v.share + v.sent - v.got;
+  return L;
+}
+const total = () => S.items.filter((i) => i.kind === "exp").reduce((a, i) => a + i.amt, 0);
+function transfers() {              // greedy: biggest debtor pays biggest creditor; at most n−1 transfers
+  const L = ledger();
+  const cred = [], debt = [];
+  for (const [id, v] of Object.entries(L)) { if (v.net > 50) cred.push({ id, o: v.net }); else if (v.net < -50) debt.push({ id, o: -v.net }); }
+  cred.sort((a, b) => b.o - a.o); debt.sort((a, b) => b.o - a.o);
+  const out = [];
+  while (cred.length && debt.length) {
+    const c = cred[0], d = debt[0], o = Math.min(c.o, d.o);
+    if (o >= 100) out.push({ from: d.id, to: c.id, amt: Math.round(o / 100) * 100 });
+    c.o -= o; d.o -= o;
+    if (c.o < 50) cred.shift(); if (d.o < 50) debt.shift();
+    cred.sort((a, b) => b.o - a.o); debt.sort((a, b) => b.o - a.o);
+  }
+  return out;
+}
+
+/* ── theme ────────────────────────────────────────────── */
+function applyTheme() {
+  const root = document.documentElement;
+  if (theme === "system") root.removeAttribute("data-theme"); else root.dataset.theme = theme;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    const sys = m.media.includes("dark") ? "#0a0a0a" : "#ffffff";
+    m.content = theme === "system" ? sys : theme === "dark" ? "#0a0a0a" : "#ffffff";
+  });
+}
+
+/* ── render ───────────────────────────────────────────── */
+const TABS = ["expenses", "settle", "people", "trip"];
+const route = () => (TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "expenses");
+const $ = (id) => document.getElementById(id);
+
+function render() {
+  const r = route();
+  document.querySelectorAll("[data-tab]").forEach((b) => (b.dataset.tab === r ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+  TABS.forEach((t) => ($("v-" + t).hidden = t !== r));
+  $("title").textContent = !S ? "Splitt" : r === "expenses" ? S.name : { settle: "Settle up", people: "People", trip: "Trip" }[r];
+  $("sb-trip").textContent = S ? S.name : "Splitt";
+  TABS.forEach((t) => t !== r && ($("v-" + t).innerHTML = ""));   // only the visible view has DOM
+  if (!S) { $("v-" + r).innerHTML = emptyTrip(); return; }
+  ({ expenses: renderExpenses, settle: renderSettle, people: renderPeople, trip: renderTrip })[r]();
+}
+
+const emptyTrip = () => `<div class="empty">
+  <div class="tile">${svg('<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>', 22)}</div>
+  <h2>Split a trip</h2>
+  <p>Log who paid what. Splitt works out who owes who.</p>
+  <button class="btn btn-primary btn-lg" data-act="sample">Try with a sample trip</button>
+  <button class="btn btn-ghost" data-act="start">Start your own trip</button></div>`;
+
+function heroHTML() {
+  const L = ledger(), t = total(), me = L[S.me]?.net ?? 0;
+  const paid = S.people.map((p) => ({ id: p.id, o: L[p.id].paid })).filter((x) => x.o > 0);
+  const stand = Math.abs(me) < 100 ? "you're even" : me > 0 ? `you're owed <span class="pos">${kr(me)}</span>` : `you owe <span class="neg">${kr(-me)}</span>`;
+  return `<button class="hero" data-act="explain" aria-label="Trip total ${kr(t)}, show breakdown">
+    <div class="n">${kr(t)}</div>
+    <div class="meta">Trip total · ${stand}</div>
+    ${t ? `<div class="bar">${paid.map((x) => `<i style="flex:${x.o};background:${color(x.id)}"></i>`).join("")}</div>
+    <div class="legend">${paid.map((x) => `<span><i class="dot" style="--c:${color(x.id)}"></i>${esc(person(x.id).name)}</span>`).join("")}</div>` : ""}
+  </button>`;
+}
+
+function rowHTML(it) {
+  if (it.kind === "pay") return `<div class="swrap" data-swipe="row" data-id="${it.id}"><button class="sdel" data-del="${it.id}">Delete</button>
+    <button class="srow xrow" data-edit="${it.id}"><span class="cat">${svg(PAY_ICON)}</span>
+    <span class="xt"><b>${esc(nameOf(it.from))} paid ${esc(it.to === S.me ? "you" : person(it.to).name)}</b><small>Settle-up payment</small></span><span class="amt pay">${kr(it.amt, true)}</span></button></div>`;
+  const n = it.split.length, everyone = n === S.people.length;
+  return `<div class="swrap" data-swipe="row" data-id="${it.id}"><button class="sdel" data-del="${it.id}">Delete</button>
+    <button class="srow xrow" data-edit="${it.id}"><span class="cat">${svg(CATS[it.cat]?.icon || CATS.other.icon)}</span>
+    <span class="xt"><b>${esc(it.desc)}</b><small>${esc(nameOf(it.payer))} paid · ${everyone ? "split by all" : `split by ${n}`}</small></span>
+    <span class="amt">${kr(it.amt, true)}</span></button></div>`;
+}
+
+function renderExpenses() {
+  const days = {};
+  [...S.items].reverse().forEach((it) => (days[it.date] ||= []).push(it));
+  const keys = Object.keys(days).sort().reverse();
+  const list = keys.map((d) => {
+    const sum = days[d].filter((i) => i.kind === "exp").reduce((a, i) => a + i.amt, 0);
+    return `<div class="group-label day"><span>${dayLabel(d)}</span><span class="num">${sum ? kr(sum) : ""}</span></div>
+      <div class="list">${days[d].map(rowHTML).join("")}</div>`;
+  }).join("");
+  $("v-expenses").innerHTML = `<div class="cols"><div>
+      ${heroHTML()}
+      ${list || `<div class="empty"><p>No expenses yet.</p></div>`}
+      <div class="list-end"><button class="add-row" data-act="add">Add expense</button></div>
+    </div>
+    <aside class="side" aria-label="Settle up">${transfersHTML(true)}</aside></div>`;
+}
+
+function transfersHTML(compact = false) {
+  const T = transfers();
+  if (!T.length) return compact ? `<div class="group-label">Settle up</div><div class="note">Nobody owes anything.</div>` : "";
+  return `<div class="group-label">${compact ? "Settle up" : `${T.length} transfer${T.length > 1 ? "s" : ""} settle${T.length > 1 ? "" : "s"} the trip`}</div>
+    <div class="group">${T.map((t) => `<div class="li tr">
+      <span class="names"><i class="dot" style="--c:${color(t.from)}"></i>${esc(person(t.from).name)}<span class="arr">→</span><i class="dot" style="--c:${color(t.to)}"></i>${esc(person(t.to).name)}</span>
+      <span class="v num">${kr(t.amt)}</span>
+      <button class="btn btn-soft" data-paid="${t.from}|${t.to}|${t.amt}" aria-label="Mark ${esc(person(t.from).name)} to ${esc(person(t.to).name)} as paid">Paid</button></div>`).join("")}</div>
+    <button class="btn ${compact ? "btn-secondary" : "btn-primary btn-lg"} copy-btn" data-act="copy">${svg('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h3"/>', 18)}Copy transfers</button>`;
+}
+
+function renderSettle() {
+  const me = ledger()[S.me]?.net ?? 0, T = transfers();
+  const hero = !T.length
+    ? `<button class="hero" data-act="explain"><div class="n">All settled</div><div class="meta">Nobody owes anything</div></button>`
+    : `<button class="hero" data-act="explain" aria-label="Show how balances are worked out"><div class="n ${""}">${Math.abs(me) < 100 ? "0 kr" : kr(Math.abs(me))}</div>
+       <div class="meta">${Math.abs(me) < 100 ? "You're even" : me > 0 ? "Owed to you" : "You owe"}</div></button>`;
+  $("v-settle").innerHTML = hero + transfersHTML();
+}
+
+function renderPeople() {
+  const L = ledger();
+  $("v-people").innerHTML = `<div class="group-label">${S.people.length} people</div><div class="group">${S.people.map((p) => {
+    const v = L[p.id], n = Math.round(v.net / 100);
+    return `<button class="li" data-person="${p.id}"><span class="av" style="--c:${color(p.id)}">${esc(p.name.slice(0, 1).toUpperCase())}</span>
+      <span class="who">${esc(p.name)}${p.id === S.me ? '<span class="tag">you</span>' : ""}<small>Paid ${kr(v.paid)}</small></span>
+      <span class="v ${n > 0 ? "pos" : n < 0 ? "neg" : ""}">${signed(v.net)}</span>${CHEV}</button>`;
+  }).join("")}</div>
+  <div class="list-end"><button class="add-row" data-act="add-person">Add person</button></div>`;
+}
+
+function renderTrip() {
+  const tl = { system: "System", light: "Light", dark: "Dark" }[theme];
+  $("v-trip").innerHTML = `<div class="group-label">Trip</div><div class="group">
+      <button class="li" data-act="rename"><span class="ic">${svg(CATS.fun.icon, 16)}</span>Name<span class="v">${esc(S.name)}</span>${CHEV}</button>
+      <button class="li" data-act="whoami"><span class="ic">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>', 16)}</span>You are<span class="v">${esc(person(S.me).name)}</span>${CHEV}</button>
+      <button class="li" data-act="theme"><span class="ic">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/>', 16)}</span>Appearance<span class="v">${tl}</span>${CHEV}</button>
+    </div>
+    <div class="group-label">Share</div><div class="group">
+      <button class="li" data-act="link"><span class="ic">${svg('<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>', 16)}</span>Copy trip link${CHEV}</button>
+    </div>
+    <div class="note">The link is a copy of the trip right now. Expenses added later need a new link.</div>
+    <div class="group-label">Data</div><div class="group">
+      <button class="li" data-act="sample"><span class="ic">${svg('<path d="M4 4v6h6M20 20v-6h-6M5 15a7 7 0 0012 3M19 9A7 7 0 007 6"/>', 16)}</span>Load sample trip${CHEV}</button>
+      <button class="li danger-text" data-act="new-trip"><span class="ic">${svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', 16)}</span>Start a new trip</button>
+    </div>`;
+}
+
+/* ── actions ──────────────────────────────────────────── */
+function setTrip(next, msg) {
+  const prev = S; S = next; persist(); render();
+  if (msg) toast(msg, () => { S = prev; persist(); render(); });
+}
+function removeItem(id) {
+  const prev = S.items, it = S.items.find((i) => i.id === id); if (!it) return;
+  S.items = S.items.filter((i) => i.id !== id); persist(); render();
+  toast(`${it.kind === "pay" ? "Payment" : it.desc} deleted`, () => { S.items = prev; persist(); render(); });
+}
+gestures.onRowDelete = removeItem;
+
+function recentDescs() {
+  const seen = new Map();
+  [...S.items].reverse().forEach((i) => { if (i.kind === "exp" && !seen.has(i.desc.toLowerCase())) seen.set(i.desc.toLowerCase(), i); });
+  const out = [...seen.values()].slice(0, 5).map((i) => ({ desc: i.desc, cat: i.cat }));
+  const defaults = [["Dinner", "food"], ["Taxi", "travel"], ["Groceries", "food"], ["Drinks", "food"], ["Lunch", "food"]];
+  for (const [desc, cat] of defaults) { if (out.length >= 5) break; if (!out.some((o) => o.desc.toLowerCase() === desc.toLowerCase())) out.push({ desc, cat }); }
+  return out;
+}
+
+function expenseSheet(item) {
+  if (!S) return startSheet();
+  if (item?.kind === "pay") return paymentSheet(item);
+  const edit = !!item;
+  const last = [...S.items].reverse().find((i) => i.kind === "exp");
+  const st = edit ? { ...item, split: [...item.split] }
+    : { kind: "exp", desc: "", cat: "food", amt: 0, payer: last?.payer && S.people.some((p) => p.id === last.payer) ? last.payer : S.me, split: S.people.map((p) => p.id), date: last?.date || todayISO() };
+  const rec = recentDescs();
+  const sheet = openSheet({
+    title: edit ? "Edit expense" : "Add expense",
+    body: `
+      <div class="field"><label class="label" for="f-amt">Amount</label>
+        <div class="input-wrap"><input id="f-amt" class="input input-xl" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="${st.amt ? String(st.amt / 100).replace(".", ",") : ""}"><span class="affix">kr</span></div>
+        <div class="err" id="e-amt" hidden>Enter an amount</div></div>
+      <div class="field"><label class="label" for="f-desc">What for</label>
+        <input id="f-desc" class="input" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="sentences" placeholder="Dinner" value="${esc(st.desc)}">
+        <div class="chips" id="c-desc">${rec.map((r) => `<button type="button" class="chip" data-desc="${esc(r.desc)}" data-cat="${r.cat}" aria-pressed="false">${esc(r.desc)}</button>`).join("")}</div></div>
+      <div class="field"><span class="label" id="l-payer">Paid by</span>
+        <div class="chips wrap" role="group" aria-labelledby="l-payer">${S.people.map((p) => `<button type="button" class="chip" data-payer="${p.id}" aria-pressed="false"><i class="dot" style="--c:${color(p.id)}"></i>${esc(p.name)}</button>`).join("")}</div></div>
+      <div class="field"><span class="label" id="l-split">Split between</span>
+        <div class="chips wrap" role="group" aria-labelledby="l-split">${S.people.map((p) => `<button type="button" class="chip" data-split="${p.id}" aria-pressed="false"><i class="dot" style="--c:${color(p.id)}"></i>${esc(p.name)}</button>`).join("")}</div>
+        <div class="live" id="live" aria-live="polite"></div></div>
+      <div class="field"><span class="label" id="l-cat">Category</span>
+        <div class="seg" role="group" aria-labelledby="l-cat">${Object.entries(CATS).map(([k, c]) => `<button type="button" data-catseg="${k}" aria-pressed="false">${c.label}</button>`).join("")}</div></div>
+      <div class="field"><span class="label" id="l-date">Date</span>
+        <div class="datestep" role="group" aria-labelledby="l-date"><button type="button" class="btn btn-soft btn-icon" data-day="-1" aria-label="Previous day">‹</button>
+          <label class="pill"><span id="d-label"></span><input type="date" id="f-date" aria-label="Pick date"></label>
+          <button type="button" class="btn btn-soft btn-icon" data-day="1" aria-label="Next day">›</button></div></div>`,
+    foot: `${edit ? `<button type="button" class="btn btn-danger btn-lg del" id="del">Delete</button>` : ""}<button type="button" class="btn btn-primary btn-lg" id="save">${edit ? "Save" : "Add expense"}</button>`,
+  });
+  const q = (s) => sheet.querySelector(s), qa = (s) => sheet.querySelectorAll(s);
+  const amtIn = q("#f-amt"), descIn = q("#f-desc"), dateIn = q("#f-date");
+  const sync = () => {
+    st.amt = parseAmt(amtIn.value);
+    qa("[data-desc]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.desc.toLowerCase() === descIn.value.trim().toLowerCase())));
+    qa("[data-payer]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.payer === st.payer)));
+    qa("[data-split]").forEach((b) => b.setAttribute("aria-pressed", String(st.split.includes(b.dataset.split))));
+    qa("[data-catseg]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.catseg === st.cat)));
+    q("#d-label").textContent = dayLabel(st.date); dateIn.value = st.date;
+    const live = q("#live"), n = st.split.length;
+    live.classList.toggle("bad", !n);
+    live.textContent = !n ? "Pick at least one person" : !st.amt ? `Split ${n} way${n > 1 ? "s" : ""}` : n === 1 ? `${nameOf(st.split[0])} pay${st.split[0] === S.me ? "" : "s"} it all` : `${kr(Math.round(st.amt / n), true)} each · ${n} people`;
+    q("#save").textContent = st.amt ? `${edit ? "Save" : "Add"} · ${kr(st.amt, true)}` : edit ? "Save" : "Add expense";
+    if (st.amt) { q("#e-amt").hidden = true; amtIn.removeAttribute("aria-invalid"); }
+  };
+  amtIn.addEventListener("input", sync);
+  descIn.addEventListener("input", sync);
+  amtIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); descIn.focus(); } });
+  descIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+  dateIn.addEventListener("change", () => { if (dateIn.value) { st.date = dateIn.value; sync(); } });
+  sheet.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.desc) { descIn.value = b.dataset.desc; st.cat = b.dataset.cat; buzz(4); }
+    if (b.dataset.payer) { st.payer = b.dataset.payer; buzz(4); }
+    if (b.dataset.split) { const id = b.dataset.split; st.split = st.split.includes(id) ? st.split.filter((x) => x !== id) : S.people.map((p) => p.id).filter((x) => x === id || st.split.includes(x)); buzz(4); }
+    if (b.dataset.catseg) st.cat = b.dataset.catseg;
+    if (b.dataset.day) st.date = shiftDay(st.date, +b.dataset.day);
+    sync();
+  });
+  function save() {
+    sync();
+    if (!st.amt) { q("#e-amt").hidden = false; amtIn.setAttribute("aria-invalid", "true"); amtIn.focus(); buzz(20); return; }
+    if (!st.split.length) { buzz(20); return; }
+    const desc = descIn.value.trim() || CATS[st.cat].label;
+    const rec = { id: edit ? item.id : uid(), kind: "exp", date: st.date, desc, cat: st.cat, amt: st.amt, payer: st.payer, split: st.split };
+    const prev = S.items;
+    S.items = edit ? S.items.map((i) => (i.id === item.id ? rec : i)) : [...S.items, rec];
+    persist(); closeSheet(); buzz(8);
+    if (route() !== "expenses" && !edit) location.hash = "expenses"; else render();
+    toast(`${edit ? "Saved" : "Added"} · ${desc} ${kr(st.amt, true)}`, () => { S.items = prev; persist(); render(); });
+  }
+  q("#save").onclick = save;
+  if (edit) q("#del").onclick = () => { closeSheet(); removeItem(item.id); };
+  sync();
+  // At the table the amount is the first thing typed: focus it on open, phone included.
+  if (!edit) amtIn.focus();
+}
+
+function paymentSheet(item) {
+  const sheet = openSheet({ title: "Payment",
+    body: `<dl class="dl"><dt>From</dt><dd>${esc(person(item.from).name)}</dd><dt>To</dt><dd>${esc(person(item.to).name)}</dd><dt>Amount</dt><dd>${kr(item.amt, true)}</dd><dt>Date</dt><dd>${dayLabel(item.date)}</dd></dl>`,
+    foot: `<button type="button" class="btn btn-danger btn-lg" id="del">Delete payment</button>` });
+  sheet.querySelector("#del").onclick = () => { closeSheet(); removeItem(item.id); };
+}
+
+function explainSheet() {
+  const L = ledger(), t = total();
+  const hasPay = S.items.some((i) => i.kind === "pay");
+  openSheet({ title: "How it adds up", body: `<div class="bk">${S.people.map((p) => {
+      const v = L[p.id], n = Math.round(v.net / 100);
+      const extra = hasPay ? ` · ${v.sent ? `sent ${kr(v.sent)}` : ""}${v.sent && v.got ? " · " : ""}${v.got ? `got ${kr(v.got)}` : ""}` : "";
+      return `<div class="bk-row"><span class="av" style="--c:${color(p.id)}">${esc(p.name.slice(0, 1).toUpperCase())}</span>
+        <span class="who">${esc(p.name)}${p.id === S.me ? '<span class="tag">you</span>' : ""}<small>Paid ${kr(v.paid)} · share ${kr(v.share)}${extra.replace(/ · $/, "")}</small></span>
+        <b class="${n > 0 ? "pos" : n < 0 ? "neg" : ""}">${signed(v.net)}</b></div>`;
+    }).join("")}
+    <div class="bk-total"><span>Trip total</span><span class="num">${kr(t)}</span></div></div>
+    <div class="note" style="padding:0">Each expense is split equally between the people in it. Balance = paid − share.</div>` });
+}
+
+function startSheet() {
+  const names = [];
+  const sheet = openSheet({ title: "Start a trip", body: `
+      <div class="field"><label class="label" for="t-name">Trip name</label><input id="t-name" class="input" type="text" autocomplete="off" enterkeyhint="next" placeholder="Åre ski weekend"></div>
+      <div class="field"><label class="label" for="t-me">Your name</label><input id="t-me" class="input" type="text" autocomplete="given-name" enterkeyhint="next"><div class="err" id="e-me" hidden>Add your name</div></div>
+      <div class="field"><label class="label" for="t-add">Friends</label>
+        <div class="addname"><input id="t-add" class="input" type="text" autocomplete="off" enterkeyhint="done" placeholder="Name"><button type="button" class="btn btn-soft" id="t-plus">Add</button></div>
+        <div class="chips wrap namechips" id="t-names"></div></div>`,
+    foot: `<button type="button" class="btn btn-primary btn-lg" id="save">Start trip</button>` });
+  const q = (s) => sheet.querySelector(s);
+  const draw = () => {
+    q("#t-names").innerHTML = names.map((n, i) => `<button type="button" class="chip" data-rm="${i}" aria-label="Remove ${esc(n)}">${esc(n)}${svg('<path d="M6 6l12 12M18 6L6 18"/>', 14)}</button>`).join("");
+    const c = names.length + 1; q("#save").textContent = `Start trip · ${c} ${c > 1 ? "people" : "person"}`;
+  };
+  const add = () => { const v = q("#t-add").value.trim(); if (v) { names.push(v); q("#t-add").value = ""; draw(); } q("#t-add").focus(); };
+  q("#t-plus").onclick = add;
+  q("#t-add").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
+  q("#t-names").onclick = (e) => { const b = e.target.closest("[data-rm]"); if (b) { names.splice(+b.dataset.rm, 1); draw(); } };
+  q("#save").onclick = () => {
+    const me = q("#t-me").value.trim(); const pending = q("#t-add").value.trim(); if (pending) names.push(pending);
+    if (!me) { q("#e-me").hidden = false; q("#t-me").setAttribute("aria-invalid", "true"); q("#t-me").focus(); return; }
+    const people = [me, ...names].map((name, i) => ({ id: "p" + i + uid(), name }));
+    closeSheet(); setTrip({ name: q("#t-name").value.trim() || "Our trip", me: people[0].id, people, items: [] });
+    location.hash = "expenses"; toast("Trip started");
+  };
+  draw();
+}
+
+function personSheet(id) {
+  const isNew = !id, p = isNew ? { id: "p" + uid(), name: "" } : person(id);
+  const used = !isNew && S.items.filter((i) => i.payer === id || i.from === id || i.to === id || i.split?.includes(id)).length;
+  const sheet = openSheet({ title: isNew ? "Add person" : p.name, body: `
+      <div class="field"><label class="label" for="p-name">Name</label><input id="p-name" class="input" type="text" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}"><div class="err" id="e-p" hidden>Add a name</div></div>
+      <label class="li" style="padding:0"><span>This is me</span><input class="switch" id="p-me" type="checkbox" style="margin-left:auto" ${S.me === p.id ? "checked" : ""}></label>
+      ${isNew ? "" : used ? `<div class="note" style="padding:0">${esc(p.name)} is in ${used} expense${used > 1 ? "s" : ""}, so they can't be removed.</div>` : `<button type="button" class="btn btn-danger" id="p-rm">Remove ${esc(p.name)}</button>`}`,
+    foot: `<button type="button" class="btn btn-primary btn-lg" id="save">${isNew ? "Add person" : "Save"}</button>` });
+  const q = (s) => sheet.querySelector(s);
+  const save = () => {
+    const name = q("#p-name").value.trim();
+    if (!name) { q("#e-p").hidden = false; q("#p-name").focus(); return; }
+    if (isNew) S.people.push({ id: p.id, name }); else p.name = name;
+    if (q("#p-me").checked) S.me = p.id;
+    persist(); closeSheet(); render(); toast(isNew ? `${name} added` : "Saved");
+  };
+  q("#save").onclick = save;
+  q("#p-name").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+  q("#p-rm") && (q("#p-rm").onclick = () => { const prev = S.people; S.people = S.people.filter((x) => x.id !== id); persist(); closeSheet(); render(); toast(`${p.name} removed`, () => { S.people = prev; persist(); render(); }); });
+}
+
+function whoSheet() {
+  const sheet = openSheet({ title: "You are", body: `<div>${S.people.map((p) => `<label class="opt"><input type="radio" name="me" value="${p.id}" ${p.id === S.me ? "checked" : ""}><span class="av" style="--c:${color(p.id)}">${esc(p.name[0].toUpperCase())}</span>${esc(p.name)}</label>`).join("")}</div>` });
+  sheet.addEventListener("change", (e) => { S.me = e.target.value; persist(); buzz(4); setTimeout(() => { closeSheet(); render(); }, 160); });
+}
+function themeSheet() {
+  const sheet = openSheet({ title: "Appearance", body: `<div class="seg" role="group" aria-label="Appearance">${["system", "light", "dark"].map((t) => `<button type="button" data-th="${t}" aria-pressed="${t === theme}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>` });
+  sheet.addEventListener("click", (e) => { const b = e.target.closest("[data-th]"); if (!b) return; theme = b.dataset.th; persist(); applyTheme(); sheet.querySelectorAll("[data-th]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(); });
+}
+function renameSheet() {
+  const sheet = openSheet({ title: "Trip name", body: `<input class="input" id="r-name" type="text" autocomplete="off" enterkeyhint="done" aria-label="Trip name" value="${esc(S.name)}">`, foot: `<button type="button" class="btn btn-primary btn-lg" id="save">Save</button>` });
+  const save = () => { const v = sheet.querySelector("#r-name").value.trim(); if (v) { S.name = v; persist(); } closeSheet(); render(); };
+  sheet.querySelector("#save").onclick = save;
+  sheet.querySelector("#r-name").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+}
+
+const b64 = { enc: (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
+  dec: (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))) };
+
+async function copyTransfers() {
+  const T = transfers();
+  const text = `${S.name}: settle up\n` + T.map((t) => `${person(t.from).name} → ${person(t.to).name}: ${kr(t.amt).replace(/ /g, " ")}`).join("\n");
+  toast((await copyText(text)) ? "Transfers copied" : "Couldn't copy. Select and copy by hand.");
+}
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b || b.closest(".sheet")) return;
+  if (b.dataset.tab) { location.hash = b.dataset.tab; buzz(4); return; }
+  if (b.dataset.del) return removeItem(b.dataset.del);
+  if (b.dataset.edit) return expenseSheet(S.items.find((i) => i.id === b.dataset.edit));
+  if (b.dataset.person) return personSheet(b.dataset.person);
+  if (b.dataset.paid) {
+    const [from, to, amt] = b.dataset.paid.split("|");
+    const prev = S.items; S.items = [...S.items, { id: uid(), kind: "pay", from, to, amt: +amt, date: todayISO() }];
+    persist(); render(); buzz(12);
+    return toast(`${person(from).name} → ${person(to).name} paid`, () => { S.items = prev; persist(); render(); });
+  }
+  switch (b.dataset.act) {
+    case "add": return expenseSheet();
+    case "sample": return setTrip(sampleTrip(), S ? "Sample trip loaded" : null), (location.hash = "expenses");
+    case "start": return startSheet();
+    case "explain": return explainSheet();
+    case "copy": return copyTransfers();
+    case "add-person": return personSheet();
+    case "rename": return renameSheet();
+    case "whoami": return whoSheet();
+    case "theme": return themeSheet();
+    case "new-trip": return setTrip(null, "Trip cleared");
+    case "link": {
+      const url = `${location.origin}${location.pathname}?trip=${b64.enc(JSON.stringify(S))}`;
+      return toast((await copyText(url)) ? "Trip link copied" : "Couldn't copy the link");
+    }
+  }
+});
+
+addEventListener("keydown", (e) => {
+  const inField = e.target.closest?.("input,textarea,select");
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { document.querySelector(".sheet #save")?.click(); return; }
+  if (inField || e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".sheet")) return;
+  if (e.key === "n" || e.key === "N") { e.preventDefault(); expenseSheet(); }
+  if (/^[1-4]$/.test(e.key)) location.hash = TABS[+e.key - 1];
+});
+addEventListener("hashchange", () => { closeSheet(true); render(); scrollTo(0, 0); });
+
+/* opened from a shared trip link */
+const shared = new URLSearchParams(location.search).get("trip");
+if (shared) {
+  try { const t = JSON.parse(b64.dec(shared)); if (t?.people?.length) { const hadOwn = !!S; history.replaceState(null, "", location.pathname + location.hash); setTrip(t, hadOwn ? `Opened “${t.name}”` : null); } }
+  catch { toast("That trip link is broken. Ask for a new one."); }
+}
+applyTheme();
+render();
+</script>
+</body>
+</html>
