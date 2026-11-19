@@ -1,4 +1,4 @@
-/* Base design kit: mobile interaction layer from Kvitt v2, framework-free.
+/* Base design kit: mobile interaction layer, framework-free.
    Pair with kit.css. Everything here was exercised in a touch-emulated
    Chromium test (swipe month/day, swipe-to-delete, drag sheet closed).
    In React/Vue/Svelte, port the same thresholds into hooks/actions; don't
@@ -134,7 +134,7 @@ export async function copyText(text) {
 }
 
 /* ── gestures: one pointer handler, axis-locked ─────────── */
-// Thresholds (tuned in Kvitt v2):
+// Thresholds (tuned on real phone use):
 //   axis lock after 8px; horizontal only if |dx| > |dy|*1.15, else let the page scroll
 //   page swipe commits at |dx| > 64px, or velocity > 0.45px/ms with |dx| > 24
 //   sheet closes at dy > 110px, or velocity > 0.6px/ms with dy > 24

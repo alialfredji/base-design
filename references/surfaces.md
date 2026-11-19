@@ -5,7 +5,7 @@ Pick one surface in intake. The tokens never change; layout, density and type si
 ---
 
 ## 1. Mobile app (personal tracker, logger, companion app)
-*Reference: Kvitt v2, `examples/demo.html`, `examples/01-*`*
+*Reference: `examples/demo.html`, `examples/01-*`*
 
 - **Shell:**
   - Phone: top bar (56px) + content + bottom tab bar (≤5 slots, centre ＋ = create).

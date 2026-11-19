@@ -1,12 +1,11 @@
-/* Base design tokens. Origin: Kvitt v2 (2026-11-18), with values taken from the
-   live Vercel Geist, Linear and Supercut stylesheets.
+/* Base design tokens. Values follow the production CSS of Vercel Geist, Linear and Supercut.
    Copy this file into a new project as-is, then add project tokens below it.
    Monochrome UI, one accent, colour only where it carries meaning (data/status).
 
    Fonts: Geist + Geist Mono. Pick one way to load them:
    - npm i geist (Next.js: import { GeistSans } from "geist/font/sans")
    - <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-   - a single-file build: inline the woff2 files as data: URIs (Kvitt's build.mjs does this) */
+   - a single-file build: inline the woff2 files as data: URIs  */
 
 :root {
   --font-sans: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

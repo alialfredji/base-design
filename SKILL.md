@@ -1,7 +1,7 @@
 ---
 name: base-design
 description: >-
-  Ali's base design system and UX rules for anything with a user interface:
+  A base design system and UX rules for anything with a user interface:
   web apps, PWAs, prototypes, landing pages, dashboards, internal tools,
   HTML artifacts, React/Next/Svelte/Vue front-ends, and reviews of existing
   UI. Use it before writing or changing UI code, whenever a project has no
@@ -14,7 +14,7 @@ description: >-
 
 # Base design
 
-This is Ali's default design language. It was distilled from Kvitt v2, a mobile-first shift-pay web app, in November 2026. Ali judged v2 much better than v1, and the reasons are in `references/process.md`. The visual values come from the live CSS of Vercel Geist, Linear and Supercut.
+A complete default design language for interfaces built by AI agents: monochrome Geist type with one accent colour, mobile-first, touchable, and with as little text as possible. The values come from the production CSS of Vercel's Geist, Linear and Supercut.
 
 Use it as the **base**, not as a cage. It replaces the generic look an AI agent produces when nothing else is specified.
 
@@ -36,17 +36,17 @@ When you start a new project with no system, copy `references/tokens.css` (and `
 
 ## Workflow (every UI task)
 
-1. **Intake** (`references/intake.md`): turn the request into the brief (job, who, where, input, output, next action, surface, must-haves). Read Ali's phrasing the way that file explains. Ask at most 1–3 questions, and only if an answer would change the build.
+1. **Intake** (`references/intake.md`): turn the request into the brief (job, who, where, input, output, next action, surface, must-haves). Read conversational phrasing the way that file explains. Ask at most 1–3 questions, and only if an answer would change the build.
 2. **Check precedence (§0):** look for project design guidance before using these defaults.
 3. **Pick the surface** (`references/surfaces.md`): mobile app, tool, dashboard, website, flow or document. That sets layout, density and type size.
 4. **Write the 5 decisions** (primary screen, primary action, what goes in sheets, empty state and sample data, which numbers get explained). Put them in the project's DESIGN.md; for a standalone single file, use an HTML comment at the top.
 5. **Build** with `tokens.css` + `kit.css` (+ `kit.js` for touch). The `examples/` folder has one reference build per surface; copy its structure.
 6. **Verify (§7)** and report in the format at the end of intake.md.
 
-## 1. Principles (what made v2 good)
+## 1. Principles
 
 1. **Build around the job.** Know what the user wants to get done, what they enter, the result they need, and their next action. Put the main action where the thumb is and make it obvious. Everything else is secondary and quieter.
-2. **Remove until it hurts, then stop.** Every section, sentence, icon, badge and container must serve a task, a decision, navigation or feedback. Cut eyebrow labels, subtitles that restate headings, "how it works" blurbs, welcome copy, decorative cards, and hint text under every field. v1→v2 removed 15 hints and 14 eyebrows, and the app got *easier*. Keep text that prevents a likely mistake, or that states a cost, consequence or limitation.
+2. **Remove until it hurts, then stop.** Every section, sentence, icon, badge and container must serve a task, a decision, navigation or feedback. Cut eyebrow labels, subtitles that restate headings, "how it works" blurbs, welcome copy, decorative cards, and hint text under every field. Keep text that prevents a likely mistake, or that states a cost, consequence or limitation.
 3. **Don't stack, don't nest.** Use one main screen per task. Secondary things (edit, details, settings, pickers, confirmations) open as a **bottom sheet over the current screen**, not as a new page or a card inside a card. Use a pushed page only for a deep list that needs its own back button.
 4. **All functionality, little at once.** Keep everything reachable, but use progressive disclosure: settings rows that open small sheets, a "+ Note" link instead of an always-open field, and details on tap.
 5. **It should feel touchable.** Swipe between periods, swipe a row to delete, drag a sheet down to close. Give press feedback on every tappable thing, and Undo instead of "Are you sure?".
@@ -58,7 +58,7 @@ When you start a new project with no system, copy `references/tokens.css` (and `
    - Keep useful results when a secondary step fails, and prevent duplicate submits.
    - Put feedback next to the action; don't add a banner on top as well.
    - Use native behaviour where it works: paste, Enter to submit, downloads, the date picker.
-   - For personal tools, solve Ali's real use first and leave hypothetical customers for later.
+   - For personal tools, solve the requester's real use first and leave hypothetical customers for later.
 10. **A demo path for every empty state.** Testers must be able to see a filled app in one tap (for example "Try with sample data") without signing up.
 
 ## 2. Visual system (values in `references/tokens.css`)
@@ -93,7 +93,7 @@ When you start a new project with no system, copy `references/tokens.css` (and `
 
 ## 3. Mobile web (phone is the primary target)
 
-Exact values and code are in `references/kit.css` and `references/kit.js`, and the reasoning is in `references/process.md`.
+Exact values and code are in `references/kit.css` and `references/kit.js`.
 
 **Head tags (every page)**
 ```html
@@ -195,13 +195,13 @@ Never set `maximum-scale=1` or `user-scalable=no`, because zoom is an accessibil
 
 1. Run `node ~/.agents/skills/base-design/scripts/audit.mjs <file-or-url> [outDir] [--states "#step2,#step3"] [--root dir]`. It checks horizontal overflow, viewport meta, theme-color, inputs under 16px, tap targets under 44px, unnamed buttons, tiny text, a missing body background and console errors. It renders phone light, phone dark, a small phone and desktop, plus full-page shots, and flags content spilling out of its container. Local files are served from the nearest folder with `.git`, `package.json` or `references/`. Use `--states` to also audit later steps or tabs by URL hash.
 2. **Open every screenshot and look at it.** Automated passes don't prove the design is good.
-3. Drive the core flow with touch emulation, including gestures. The pattern for synthetic touch swipes is in `references/process.md`.
+3. Drive the core flow with touch emulation, including gestures. The pattern for synthetic touch swipes is in `references/testing.md`.
 4. Remove-pass: delete anything that can go without making the app less useful, then recheck that the main action is still obvious.
 5. Tell the user exactly what was checked and what wasn't (for example, "not tested on a real iPhone").
 
 ## References
 
-- `references/intake.md`: how to read Ali's requests, the brief template, and the report format
+- `references/intake.md`: how to read conversational requests, the brief template, and the report format
 - `references/surfaces.md`: rules per surface (mobile app, tool, dashboard, website, flow, document) and a density cheat sheet
 - `references/tokens.css`: drop-in tokens, light and dark, plus base rules
 - `references/kit.css`:
@@ -215,6 +215,6 @@ Never set `maximum-scale=1` or `user-scalable=no`, because zoom is an accessibil
   - side panel (`openPanel`/`closePanel`)
   - `icon(name)` outline icons, `setLocale({close, undo})`
   - axis-locked swipe engine, keyboard offset, toast with Undo, haptics, copy fallback
-- `references/process.md`: how this was derived, the v1→v2 diff, Ali's own words, the reference-sites method, and the test harness
+- `references/testing.md`: touch-test harness, gotchas, and how to derive a new visual identity
 - `scripts/audit.mjs`: the automated phone and desktop audit. It serves local files over HTTP itself, so ES modules work.
 - `examples/demo.html`: a working reference screen built only from tokens.css, kit.css and kit.js. It has a sidebar on desktop and a tab bar on phone, plus hero, swipe rows, grouped settings and an add sheet. Open it to see the system, and copy its structure when starting a new screen.

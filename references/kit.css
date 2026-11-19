@@ -1,4 +1,4 @@
-/* Base design kit: components from Kvitt v2, generalized. Load after tokens.css.
+/* Base design kit: components. Load after tokens.css.
    Mobile-first: base rules are the phone; @media (min-width:761px) is desktop.
    Every :hover lives inside @media (hover:hover). Press feedback uses :active. */
 

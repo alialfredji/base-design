@@ -1,6 +1,6 @@
-# Intake: understand what Ali wants before drawing anything
+# Intake: understand the request before drawing anything
 
-Ali describes things conversationally, often by voice, with the intent spread across several sentences. Turn the request into this brief first. Fill it from the conversation, the repo and common sense. **Ask only about a field that would change the build and can't be inferred.** Ask once, at most 1–3 questions, each with a recommended default.
+Requests often come conversationally, sometimes dictated by voice, with the intent spread across several sentences. Turn the request into this brief first. Fill it from the conversation, the repo and common sense. **Ask only about a field that would change the build and can't be inferred.** Ask once, at most 1–3 questions, each with a recommended default.
 
 ```
 Job        : the one thing the user is trying to get done ("know if my pay is right")
@@ -16,7 +16,7 @@ Language   : UI language and number/date locale (Swedish users → sv-SE, "1 118
 Data       : real, sample or simulated? Say plainly what is faked
 ```
 
-## How to read Ali's requests
+## How to read conversational requests
 
 - **"Easy", "not overwhelmed", "clear where to click"** means fewer things visible at once, one primary action per screen, and progressive disclosure. It does **not** mean fewer features: "all of the functionality should be there."
 - **"Remove text", "not needed"** means delete hints, eyebrows, subtitles, explainer paragraphs and decorative containers. Keep labels, values, errors and consequences.
@@ -24,8 +24,8 @@ Data       : real, sample or simulated? Say plainly what is faked
 - **"Don't stack things on top of each other"** means no modals on modals, no cards in cards, no long scroll of every setting. Use sheets and grouped lists.
 - **"Top tier" or "like Linear/Vercel"** means the restraint of base-design, not more decoration.
 - **"Something I can send to people"** means it must work on any phone browser with no login wall: a demo or sample-data path, a public link, and no dead ends.
-- **"For my wife, family, friends to try"** means non-technical first-time users. Make the first screen self-evident, write labels in their language, and skip jargon.
-- **A product or app name** (e.g. "like Passkoll") means study what it does and do it better. Never copy its branding.
+- **"For family, friends or testers to try"** means non-technical first-time users. Make the first screen self-evident, write labels in their language, and skip jargon.
+- **A product or app name** (e.g. "like <existing app>") means study what it does and do it better. Never copy its branding.
 
 ## Before building, decide and write down (1 line each)
 

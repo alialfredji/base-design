@@ -1,13 +1,13 @@
 # Testing the skill
 
-Each case in `cases/` is a realistic request written the way Ali would phrase it, with a checklist of what a correct result shows. Together the five cases cover the surfaces in `references/surfaces.md`.
+Each case in `cases/` is a realistic request written the way a person would actually phrase it, with a checklist of what a correct result shows. Together the five cases cover the surfaces in `references/surfaces.md`.
 
 | Case | Surface | Reference build |
 |---|---|---|
 | 01 Splitt, a trip expense splitter | mobile app | `examples/01-splitt/` |
 | 02 Faktura, an invoice generator | single-purpose tool | `examples/02-faktura/` |
 | 03 Orders, a webshop admin | dashboard | `examples/03-orders/` |
-| 04 Kvitt, a landing page | website | `examples/04-kvitt-site/` |
+| 04 Timpeng, a landing page | website | `examples/04-landing/` |
 | 05 Klipp, haircut booking | flow | `examples/05-klipp/` |
 
 The reference builds were each made by a separate agent that was given only the case file and this skill. That makes them a test of the skill as well as examples.

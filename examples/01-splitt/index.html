@@ -166,7 +166,7 @@ const svg = (paths, w = 18) => `<svg width="${w}" height="${w}" viewBox="0 0 24 
 const CHEV = '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3l5 5-5 5"/></svg>';
 
 function sampleTrip() {
-  const P = ["Ali", "Sara", "Jonas", "Elin", "Omar"].map((name, i) => ({ id: "p" + i, name }));
+  const P = ["Alex", "Sara", "Jonas", "Elin", "Omar"].map((name, i) => ({ id: "p" + i, name }));
   const all = P.map((p) => p.id);
   const e = (date, desc, cat, kr, payer, split = all) => ({ id: uid(), kind: "exp", date, desc, cat, amt: kr * 100, payer, split });
   return {
