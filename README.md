@@ -38,6 +38,10 @@ Uninstall with `./install.sh --uninstall`.
 
 ## See the examples
 
+Online (private until shared): https://claude.ai/artifact/Y8MVotwNqrrKD2KTKZbfaC
+
+Locally:
+
 ```bash
 cd ~/.agents/skills/base-design && npx -y serve -l 4321 .   # or any static server
 open http://localhost:4321/examples/

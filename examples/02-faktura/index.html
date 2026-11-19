@@ -410,7 +410,7 @@ function resetInvoice() {
   toast("Fakturan rensad", () => { inv = prev; renderAll(); }, "Ångra");
 }
 function fillSample() {
-  if (!me.name) { me = { name: "Lina Berg Design", org: "900412-3586", street: "Södermannagatan 12", zip: "116 23", city: "Stockholm", email: "lina@linabergdesign.se", bg: "5123-4567", fskatt: true }; LS.set(KEY.me, me); }
+  if (!me.name) { me = { name: "Lina Berg Design", org: "123456-7890", street: "Södermannagatan 12", zip: "116 23", city: "Stockholm", email: "lina@example.se", bg: "5123-4567", fskatt: true }; LS.set(KEY.me, me); }
   inv.cust = { name: "Kaffebolaget Mälardalen AB", street: "Kungsgatan 44", zip: "753 21", city: "Uppsala", ref: "Johan Ek" };
   inv.rows = [
     { id: newId(), d: "Webbdesign, ny startsida", q: "18", p: "950" },
