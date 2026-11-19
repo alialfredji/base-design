@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install base-design as the default design language for Claude Code and Codex.
-#   git clone https://github.com/alialfredji/base-design ~/.agents/skills/base-design
+#   gh repo clone alialfredji/base-design ~/.agents/skills/base-design   (private repo)
 #   ~/.agents/skills/base-design/install.sh            # install / update (idempotent)
 #   ~/.agents/skills/base-design/install.sh --uninstall
 set -euo pipefail

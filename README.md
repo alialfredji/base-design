@@ -6,10 +6,14 @@ It was distilled from **Kvitt v2**, a Swedish shift-pay web app, in November 202
 
 ## Install on a new computer
 
+The repo is private, so sign in to GitHub first (`gh auth login`, or any git credential that can read it):
+
 ```bash
-git clone https://github.com/alialfredji/base-design ~/.agents/skills/base-design
+gh repo clone alialfredji/base-design ~/.agents/skills/base-design
 ~/.agents/skills/base-design/install.sh
 ```
+
+Update later with `git -C ~/.agents/skills/base-design pull`. No reinstall is needed unless the install block changes; rerunning is harmless.
 
 What the installer does (it's safe to run again after `git pull`):
 - Links the skill into `~/.claude/skills/base-design` so Claude Code discovers it. Codex reads `~/.agents/skills` directly.
