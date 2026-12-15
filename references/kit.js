@@ -30,7 +30,7 @@ const P = {
 export const icon = (name, size = 20) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${(28.8 / size).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[name] || ""}"/></svg>`;
 
-/** Short vibration on Android (iOS Safari ignores it). 4 select · 8 save · 12 done · 14 delete · 20 error */
+/** Short vibration on Android (iOS Safari ignores it). 4 select, 8 save, 12 done, 14 delete, 20 error */
 /** Headline arrives word by word, grey to ink, the first time it scrolls into view.
     Websites only, at most once per page section. <h1 class="display reveal"><span class="muted">Lead.</span> Rest of it.</h1> */
 export function revealWords(root = document) {

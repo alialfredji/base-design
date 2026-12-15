@@ -9,9 +9,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Klipp">
 <meta name="format-detection" content="telephone=no">
-<title>Boka tid · Klipp</title>
+<title>Boka tid, Klipp</title>
 <!--
-  base-design example 05 · surface: flow (booking)
+  base-design example 05, surface: flow (booking)
   1. Primary screen: one step at a time (Tjänst → Frisör → Tid → Uppgifter → Bekräfta → Klart); on a 390×844 phone the whole service list fits above the fold.
   2. Primary action: sticky bottom button named for the next result ("Välj tid", "Boka 14:30"); on desktop it sits in the sticky summary.
   3. Sheets: none needed. Every secondary decision is its own step; "Ändra" on the review jumps back to that step.
@@ -293,7 +293,7 @@ function viewFrisor() {
       <span class="end"><small>${nf ? `Ledig ${dayShort(nf.date)} ${nf.t}` : "Fullbokad 2 veckor"}</small></span></button>`;
   };
   return `<h1 class="step-h" tabindex="-1">${TITLES.frisor}</h1>
-  <p class="step-meta phone-only">${v.name} · ${v.min} min · ${kr(v.price)}</p>
+  <p class="step-meta phone-only">${v.name}, ${v.min} min, ${kr(v.price)}</p>
   <div class="list">
     ${row("any", "Första lediga", "Flest tider att välja på", `<span class="avatar" aria-hidden="true">${icon.any}</span>`)}
     ${STAFF.map((s) => row(s.id, s.name, s.role, `<span class="avatar" aria-hidden="true">${initials(s.name)}</span>`)).join("")}
@@ -316,7 +316,7 @@ function viewTid() {
     body = `<div class="slot-grid">${slots.map((s) => `<button type="button" class="slot" data-time="${s.t}" ${s.free ? `aria-pressed="${S.time === s.t}"` : `disabled aria-label="${s.t} bokad"`}>${s.t}</button>`).join("")}</div>`;
   }
   return `<h1 class="step-h" tabindex="-1">${TITLES.tid}</h1>
-  <p class="step-meta phone-only">${v.name} · ${staffName(S.staff)} · ${v.min} min</p>
+  <p class="step-meta phone-only">${v.name}, ${staffName(S.staff)}, ${v.min} min</p>
   <div class="day-head"><h2>${dayLong(S.date)}</h2>
     <button type="button" class="btn btn-ghost btn-icon" data-daystep="-1" aria-label="Föregående dag" ${idx <= 0 ? "disabled" : ""}>${icon.prev}</button>
     <button type="button" class="btn btn-ghost btn-icon" data-daystep="1" aria-label="Nästa dag" ${idx >= DAYS.length - 1 ? "disabled" : ""}>${icon.next}</button></div>
@@ -333,7 +333,7 @@ function viewUppgifter() {
       ${hint ? `<p class="hint" id="${id}-hint">${hint}</p>` : ""}<p class="err" id="${id}-err">${err}</p></div>`;
   };
   return `<h1 class="step-h" tabindex="-1">${TITLES.uppgifter}</h1>
-  <p class="step-meta phone-only">${v.name} · ${dayShort(S.date)} ${S.time}</p>
+  <p class="step-meta phone-only">${v.name}, ${dayShort(S.date)} ${S.time}</p>
   <form class="form" id="form" novalidate>
     ${f("name", "Namn", 'type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" spellcheck="false"')}
     ${f("phone", "Mobilnummer", 'type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="done"', "Bekräftelsen kommer som sms.")}
@@ -341,7 +341,7 @@ function viewUppgifter() {
 }
 function bookingRows(withEdit) {
   const v = svc(), end = toTime(toMin(S.time) + v.min);
-  const who = S.booked ? staffName(S.booked.staff) : S.staff === "any" ? `Första lediga · ${staffName(whoIsFree("any", S.date, S.time, v))}` : staffName(S.staff);
+  const who = S.booked ? staffName(S.booked.staff) : S.staff === "any" ? `Första lediga, ${staffName(whoIsFree("any", S.date, S.time, v))}` : staffName(S.staff);
   return [
     ["tjanst", "Tjänst", `${v.name}, ${v.min} min`],
     ["frisor", "Frisör", who],
@@ -354,7 +354,7 @@ function bookingRows(withEdit) {
 function viewBekrafta() {
   const v = svc();
   return `<h1 class="step-h" tabindex="-1">${TITLES.bekrafta}</h1>
-  <div class="hero"><div class="n">${kr(v.price)}</div><div class="meta">Betalas i salongen · ${v.min} min</div></div>
+  <div class="hero"><div class="n">${kr(v.price)}</div><div class="meta">Betalas i salongen, ${v.min} min</div></div>
   <div class="group" style="margin-top:12px">${bookingRows(true)}</div>
   <p class="policy">Avboka senast 24 timmar innan. Senare avbokning kostar halva priset.</p>`;
 }
@@ -372,7 +372,7 @@ function viewKlart() {
 }
 function viewSummary() {
   const v = svc(), dd = (x) => (x ? `<dd>${x}</dd>` : `<dd class="none">–</dd>`);
-  const who = S.staff === "any" && S.time && v ? `Första lediga · ${staffName(whoIsFree("any", S.date, S.time, v))}` : S.staff ? staffName(S.staff) : "";
+  const who = S.staff === "any" && S.time && v ? `Första lediga, ${staffName(whoIsFree("any", S.date, S.time, v))}` : S.staff ? staffName(S.staff) : "";
   return `<div><h2>${SALON.name}</h2><p class="addr">${SALON.street}, ${SALON.city}</p></div>
   <dl class="dl"><dt>Tjänst</dt>${dd(v && `${v.name}, ${v.min} min`)}<dt>Frisör</dt>${dd(who)}<dt>Tid</dt>${dd(S.date && S.time && `${dayShort(S.date)}, ${S.time}`)}</dl>
   <div class="total"><span>Att betala i salongen</span>${v ? `<b class="num">${kr(v.price)}</b>` : `<span>–</span>`}</div>
@@ -384,7 +384,7 @@ function ctaLabel() {
   return {
     tjanst: "Välj frisör",
     frisor: "Välj tid",
-    tid: timeOk() ? `Fortsätt · ${dayShort(S.date)} ${S.time}` : "Fortsätt",
+    tid: timeOk() ? `Fortsätt, ${dayShort(S.date)} ${S.time}` : "Fortsätt",
     uppgifter: "Granska bokning",
     bekrafta: `Boka ${S.time}`,
   }[cur] || "";
@@ -400,7 +400,7 @@ function render(dir = 0, changed = false) {
   $("layout").classList.toggle("is-done", done);
   $("bar").style.display = done ? "none" : "";
   updateCta();
-  document.title = done ? "Bokad · Klipp" : `${TITLES[cur]} · Klipp`;
+  document.title = done ? "Bokad, Klipp" : `${TITLES[cur]}, Klipp`;
   if (changed) {
     scrollTo(0, 0);
     if (dir) { const f = $("flow"); f.style.animation = "none"; f.offsetWidth; f.style.animation = `${dir > 0 ? "slideNext" : "slidePrev"} 260ms var(--ease-out)`; }

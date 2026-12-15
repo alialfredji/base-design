@@ -16,6 +16,14 @@ What the installer does (it's safe to run again after `git pull`):
 
 Update with `git -C ~/.agents/skills/base-design pull`. Uninstall with `./install.sh --uninstall`.
 
+### claude.ai (web, desktop app, phone)
+
+```bash
+scripts/build-web-zip.sh   # writes dist/base-design.zip
+```
+
+Upload `dist/base-design.zip` in claude.ai under Settings, Capabilities, Skills. It holds SKILL.md, all of `references/`, the five examples with phone and desktop shots, and the audit script, so the skill works without access to this repo. Rebuild and re-upload after every change.
+
 ## How it decides
 
 1. Explicit instructions in the task win.

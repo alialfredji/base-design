@@ -34,7 +34,7 @@
       <button class="btn btn-ghost btn-icon" aria-label="Next" data-step="1">›</button>
     </header>
     <section data-swipe="prev-next" id="period">
-      <button class="hero" id="hero"><div class="n">27 122 kr</div><div class="meta">142 h · 3 210 kr extra</div>
+      <button class="hero" id="hero"><div class="n">27 122 kr</div><div class="meta">142 h, 3 210 kr extra</div>
         <div class="bar"><i style="flex:8;background:var(--data-0)"></i><i style="flex:2;background:var(--data-1)"></i><i style="flex:1;background:var(--data-2)"></i></div>
       </button>
     </section>
@@ -74,7 +74,7 @@ const addSheet = () => {
       <label class="field"><span class="label">Start</span><input class="input" type="time" value="16:00" enterkeyhint="next"></label>
       <label class="field"><span class="label">Break</span></label><div class="seg"><button aria-pressed="true">None</button><button>15</button><button>30</button><button>45</button><button>60</button></div>
       <label class="li" style="padding:0"><span>Repeat weekly</span><input class="switch" type="checkbox" style="margin-left:auto"></label>`,
-    foot: `<button class="btn btn-primary btn-lg" id="save">Add · 1 118 kr</button>` });
+    foot: `<button class="btn btn-primary btn-lg" id="save">Add 1 118 kr</button>` });
   s.querySelector("#save").onclick = () => { items = [...items, { id: String(Date.now()), t: "16:00–21:00", d: "Fri 21 Nov", a: "1 118 kr" }]; closeSheet(); render(); toast("Item added"); };
 };
 document.addEventListener("click", (e) => {

@@ -1,16 +1,6 @@
 ---
 name: base-design
-description: >-
-  A base design system and UX rules for anything with a user interface:
-  web apps, PWAs, prototypes, landing pages, dashboards, internal tools,
-  HTML artifacts, React/Next/Svelte/Vue front-ends, and reviews of existing
-  UI. Use it before writing or changing UI code, whenever a project has no
-  design system or guidelines of its own, instead of the agent's default
-  look. Covers tokens (Inter Tight type, off-white page, near-black ink, one
-  yellow accent, big two-tone headlines, thin icons), mobile-first
-  layout (bottom tab bar, bottom sheets, swipe gestures, safe areas,
-  keyboard), copy rules, components, and a phone/desktop audit script.
-  Project-specific design guidance always wins over this.
+description: "Ali's default design system. Use it for every task that creates, changes or reviews anything people look at or tap: web apps, PWAs, mobile screens, landing pages, websites, dashboards, internal tools, forms, HTML artifacts, prototypes, emails, and React/Next/Svelte/Vue components. Use it on every surface (Claude Code, claude.ai, desktop, phone), even when the user never mentions design or style, whenever the project has no design system, DESIGN.md, tokens or established look of its own. If the project has its own, that wins and this skill only fills the gaps. Look: Inter Tight type, off-white page, near-black ink, one yellow accent, big two-tone headlines, thin icons, sliding motion, mobile-first. Ships tokens.css, kit.css, kit.js, five example builds and a phone/desktop audit script."
 ---
 
 # Base design
@@ -18,6 +8,18 @@ description: >-
 A complete default design language for interfaces built by AI agents: calm, mostly monochrome, big confident type, one yellow accent, mobile-first, touchable, and with as little text as possible. The look (v2) follows the production CSS of significa.co: off-white page, white panels, bold two-tone headlines, 16px-radius controls, thin icons and quiet motion. App mechanics (tab bar, sheets, density) come from Vercel Geist and Linear.
 
 Use it as the **base**, not as a cage. It replaces the generic look an AI agent produces when nothing else is specified.
+
+## When to use this skill
+
+Use it by default. Open it before the first line of UI code, not after.
+
+- **Always** when the task makes or changes something with a screen: a page, app, artifact, component, form, email, dashboard, prototype or mockup. The user does not need to say "design".
+- **Always** when reviewing or fixing UI, to judge it against these rules.
+- **Whole design language** when the project has nothing of its own (no DESIGN.md, tokens, theme, component library or consistent existing screens). This is the common case for new projects, artifacts and quick tools.
+- **Gap filler** when the project has its own system: follow theirs, and use this only for what theirs doesn't cover (mobile behaviour, copy, checks).
+- **Skip** only for work with no visual output at all (backend, scripts, CLI text), or when the user asks for a different look.
+
+All supporting files (`references/`, `examples/`, `scripts/`) sit next to this SKILL.md in the skill folder. Read them from there.
 
 ## 0. Precedence: check this first
 
@@ -199,10 +201,11 @@ Never set `maximum-scale=1` or `user-scalable=no`, because zoom is an accessibil
 - Centered narrow desktop layouts shown as-is on phones, or hover-only affordances.
 - `user-scalable=no`; inputs under 16px on touch; tap targets under 44px.
 - Fake loading steps, invented metrics, lorem ipsum in a deliverable.
+- Middle dots ("·") or pipes joining items in UI text ("Paid · 2 items"). Use a comma, a line break, or separate styled elements.
 
 ## 7. Verify before you call it done
 
-1. Run `node ~/.agents/skills/base-design/scripts/audit.mjs <file-or-url> [outDir] [--states "#step2,#step3"] [--root dir]`. It checks horizontal overflow, viewport meta, theme-color, inputs under 16px, tap targets under 44px, unnamed buttons, tiny text, a missing body background and console errors. It renders phone light, phone dark, a small phone and desktop, plus full-page shots, and flags content spilling out of its container. Local files are served from the nearest folder with `.git`, `package.json` or `references/`. Use `--states` to also audit later steps or tabs by URL hash.
+1. Run `node <skill-folder>/scripts/audit.mjs <file-or-url>` (in Claude Code the skill folder is `~/.agents/skills/base-design`) [outDir] [--states "#step2,#step3"] [--root dir]`. It checks horizontal overflow, viewport meta, theme-color, inputs under 16px, tap targets under 44px, unnamed buttons, tiny text, a missing body background and console errors. It renders phone light, phone dark, a small phone and desktop, plus full-page shots, and flags content spilling out of its container. Local files are served from the nearest folder with `.git`, `package.json` or `references/`. Use `--states` to also audit later steps or tabs by URL hash. It needs Node and `playwright-core` (`npm i` in `scripts/`) plus a Chromium. Where that can't run (for example the claude.ai sandbox), do the same checks by hand or with Python Playwright, and say so in the report.
 2. **Open every screenshot and look at it.** Automated passes don't prove the design is good.
 3. Drive the core flow with touch emulation, including gestures. The pattern for synthetic touch swipes is in `references/testing.md`.
 4. Remove-pass: delete anything that can go without making the app less useful, then recheck that the main action is still obvious.
@@ -226,4 +229,5 @@ Never set `maximum-scale=1` or `user-scalable=no`, because zoom is an accessibil
   - axis-locked swipe engine, keyboard offset, toast with Undo, haptics, copy fallback
 - `references/testing.md`: touch-test harness, gotchas, and how to derive a new visual identity
 - `scripts/audit.mjs`: the automated phone and desktop audit. It serves local files over HTTP itself, so ES modules work.
+- `examples/01-splitt` (mobile app), `02-faktura` (tool), `03-orders` (dashboard), `04-landing` (website), `05-klipp` (booking flow): one finished build per surface, each with `shots/phone-light.png` and `shots/desktop-light.png` showing the target look. Look at the shots for your surface, then copy the build's structure.
 - `examples/demo.html`: a working reference screen built only from tokens.css, kit.css and kit.js. It has a sidebar on desktop and a tab bar on phone, plus hero, swipe rows, grouped settings and an add sheet. Open it to see the system, and copy its structure when starting a new screen.

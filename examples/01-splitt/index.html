@@ -276,7 +276,7 @@ function heroHTML() {
   const stand = Math.abs(me) < 100 ? "you're even" : me > 0 ? `you're owed <span class="pos">${kr(me)}</span>` : `you owe <span class="neg">${kr(-me)}</span>`;
   return `<button class="hero" data-act="explain" aria-label="Trip total ${kr(t)}, show breakdown">
     <div class="n">${kr(t)}</div>
-    <div class="meta">Trip total · ${stand}</div>
+    <div class="meta">Trip total, ${stand}</div>
     ${t ? `<div class="bar">${paid.map((x) => `<i style="flex:${x.o};background:${color(x.id)}"></i>`).join("")}</div>
     <div class="legend">${paid.map((x) => `<span><i class="dot" style="--c:${color(x.id)}"></i>${esc(person(x.id).name)}</span>`).join("")}</div>` : ""}
   </button>`;
@@ -289,7 +289,7 @@ function rowHTML(it) {
   const n = it.split.length, everyone = n === S.people.length;
   return `<div class="swrap" data-swipe="row" data-id="${it.id}"><button class="sdel" data-del="${it.id}">Delete</button>
     <button class="srow xrow" data-edit="${it.id}"><span class="cat">${svg(CATS[it.cat]?.icon || CATS.other.icon)}</span>
-    <span class="xt"><b>${esc(it.desc)}</b><small>${esc(nameOf(it.payer))} paid · ${everyone ? "split by all" : `split by ${n}`}</small></span>
+    <span class="xt"><b>${esc(it.desc)}</b><small>${esc(nameOf(it.payer))} paid, ${everyone ? "split by all" : `split by ${n}`}</small></span>
     <span class="amt">${kr(it.amt, true)}</span></button></div>`;
 }
 
@@ -420,8 +420,8 @@ function expenseSheet(item) {
     q("#d-label").textContent = dayLabel(st.date); dateIn.value = st.date;
     const live = q("#live"), n = st.split.length;
     live.classList.toggle("bad", !n);
-    live.textContent = !n ? "Pick at least one person" : !st.amt ? `Split ${n} way${n > 1 ? "s" : ""}` : n === 1 ? `${nameOf(st.split[0])} pay${st.split[0] === S.me ? "" : "s"} it all` : `${kr(Math.round(st.amt / n), true)} each · ${n} people`;
-    q("#save").textContent = st.amt ? `${edit ? "Save" : "Add"} · ${kr(st.amt, true)}` : edit ? "Save" : "Add expense";
+    live.textContent = !n ? "Pick at least one person" : !st.amt ? `Split ${n} way${n > 1 ? "s" : ""}` : n === 1 ? `${nameOf(st.split[0])} pay${st.split[0] === S.me ? "" : "s"} it all` : `${kr(Math.round(st.amt / n), true)} each, ${n} people`;
+    q("#save").textContent = st.amt ? `${edit ? "Save" : "Add"} ${kr(st.amt, true)}` : edit ? "Save" : "Add expense";
     if (st.amt) { q("#e-amt").hidden = true; amtIn.removeAttribute("aria-invalid"); }
   };
   amtIn.addEventListener("input", sync);
@@ -448,7 +448,7 @@ function expenseSheet(item) {
     S.items = edit ? S.items.map((i) => (i.id === item.id ? rec : i)) : [...S.items, rec];
     persist(); closeSheet(); buzz(8);
     if (route() !== "expenses" && !edit) location.hash = "expenses"; else render();
-    toast(`${edit ? "Saved" : "Added"} · ${desc} ${kr(st.amt, true)}`, () => { S.items = prev; persist(); render(); });
+    toast(`${edit ? "Saved" : "Added"}, ${desc} ${kr(st.amt, true)}`, () => { S.items = prev; persist(); render(); });
   }
   q("#save").onclick = save;
   if (edit) q("#del").onclick = () => { closeSheet(); removeItem(item.id); };
@@ -469,9 +469,9 @@ function explainSheet() {
   const hasPay = S.items.some((i) => i.kind === "pay");
   openSheet({ title: "How it adds up", body: `<div class="bk">${S.people.map((p) => {
       const v = L[p.id], n = Math.round(v.net / 100);
-      const extra = hasPay ? ` · ${v.sent ? `sent ${kr(v.sent)}` : ""}${v.sent && v.got ? " · " : ""}${v.got ? `got ${kr(v.got)}` : ""}` : "";
+      const extra = hasPay ? `, ${v.sent ? `sent ${kr(v.sent)}` : ""}${v.sent && v.got ? ", " : ""}${v.got ? `got ${kr(v.got)}` : ""}` : "";
       return `<div class="bk-row"><span class="av" style="--c:${color(p.id)}">${esc(p.name.slice(0, 1).toUpperCase())}</span>
-        <span class="who">${esc(p.name)}${p.id === S.me ? '<span class="tag">you</span>' : ""}<small>Paid ${kr(v.paid)} · share ${kr(v.share)}${extra.replace(/ · $/, "")}</small></span>
+        <span class="who">${esc(p.name)}${p.id === S.me ? '<span class="tag">you</span>' : ""}<small>Paid ${kr(v.paid)}, share ${kr(v.share)}${extra.replace(/, $/, "")}</small></span>
         <b class="${n > 0 ? "pos" : n < 0 ? "neg" : ""}">${signed(v.net)}</b></div>`;
     }).join("")}
     <div class="bk-total"><span>Trip total</span><span class="num">${kr(t)}</span></div></div>
@@ -490,7 +490,7 @@ function startSheet() {
   const q = (s) => sheet.querySelector(s);
   const draw = () => {
     q("#t-names").innerHTML = names.map((n, i) => `<button type="button" class="chip" data-rm="${i}" aria-label="Remove ${esc(n)}">${esc(n)}${svg('<path d="M6 6l12 12M18 6L6 18"/>', 14)}</button>`).join("");
-    const c = names.length + 1; q("#save").textContent = `Start trip · ${c} ${c > 1 ? "people" : "person"}`;
+    const c = names.length + 1; q("#save").textContent = `Start trip with ${c} ${c > 1 ? "people" : "person"}`;
   };
   const add = () => { const v = q("#t-add").value.trim(); if (v) { names.push(v); q("#t-add").value = ""; draw(); } q("#t-add").focus(); };
   q("#t-plus").onclick = add;
