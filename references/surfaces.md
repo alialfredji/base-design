@@ -70,9 +70,12 @@ The same restraint at a bigger scale. Its job is to explain what the product doe
   5. FAQ: 4–6 real objections, as native `<details>`.
   6. Final CTA + footer.
 - **Type:**
-  - Hero headline is 48–64px desktop / 36–40px phone (`.display`), weight 600, −0.045em tracking, at most 2 lines, `text-wrap: balance`.
-  - Body text is 17–18px with a max line length of about 65ch.
-- **Layout:** content width 1080–1200px, 96–128px section spacing on desktop and 64px on phone. Alternate nothing; one background for the whole page. Sections are separated by space, or a hairline at most.
+  - Hero headline is 72px desktop / 36px phone (`.display`), weight 700, −0.005em tracking, short statements ending in a full stop, at most 3 short lines. The last phrase or the lead phrase may be grey (`.muted`).
+  - Section headlines are 48px / 30px (`.headline`), weight 600, two-tone: `<span class="muted">mishmash.</span> Unique e-commerce design.`
+  - Intro text is 20–24px in `--fg-2` (`.lede`); body text is 18px with a max line length of about 65ch.
+- **Layout:** full width up to 1440px with 48px gutters on desktop (20px on phone). 96–128px section spacing on desktop and 64px on phone. One off-white background for the whole page; sections are split by a full-width hairline. Text sits left; a two-column section puts the headline left and the intro text right.
+- **Work and proof:** a row of 3–4 `.case-row` links under the hero (96px rounded thumbnail, 2-line title, grey source). Big `.media` blocks (20px radius) with one soft `--case-*` colour behind real screens. Meta as label/value pairs (`.eyebrow-meta`).
+- **Motion:** the hero headline may arrive word by word once (`.reveal`). Card images zoom 1.03 on hover, buttons nudge their arrow. Nothing loops, nothing auto-plays.
 - **Navigation:** logo, 3–4 anchor links and one CTA (`.site-nav`, `.links`). On phone: logo + CTA + `.menu-btn`; the links open in a sheet of 56px rows. `await closeSheet()` before scrolling to an anchor.
 - **Banned here:** gradient meshes, blurred blobs, glowing borders, fake logos ("trusted by"), fake testimonials or stats, auto-playing carousels, animated counters, emoji bullets, three identical feature cards with icons.
 - **Real content only:** if there are no customers yet, there is no testimonial section.
@@ -94,7 +97,7 @@ The same restraint at a bigger scale. Its job is to explain what the product doe
 ## 6. Document / content / docs / report
 - **Layout:** a single column of about 680px, with headings 24/20/16. Body 16–17px/1.6.
 - **Navigation:** on desktop, a sticky table of contents on the right; on phone, a "Contents" sheet.
-- **Figures:** tables and figures are full width with captions. Code is in Geist Mono at 13–14px on `--bg-subtle`.
+- **Figures:** tables and figures are full width with captions. Code is in the system mono font at 13–14px on `--bg-hover`.
 - **Interactive pages and artifacts:** follow the host's artifact rules. These tokens still apply.
 
 ---

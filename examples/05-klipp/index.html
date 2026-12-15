@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Klipp">
@@ -21,7 +21,7 @@
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../references/tokens.css">
 <link rel="stylesheet" href="../../references/kit.css">
 <style>
@@ -36,14 +36,14 @@
   .bottom-bar .why:empty { display: none; }
 
   .topbar { position: sticky; }
-  .topbar .brand { flex: 1; font: var(--t-h3); letter-spacing: -0.01em; }
+  .topbar .brand { flex: 1; font: var(--t-h3); letter-spacing: var(--track-head); }
   .topbar #back { margin-left: -12px; }
   .topbar .step-label { padding-right: max(0px, calc(var(--gutter) - 8px)); }
   .topbar .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 0; background: var(--border); }
   .topbar.scrolled { box-shadow: none; }
   .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-  .step-h { font: var(--t-h1); letter-spacing: -0.035em; margin: 20px 0 0; outline: none; }
+  .step-h { font: var(--t-h1); letter-spacing: var(--track-head); margin: 20px 0 0; outline: none; }
   .step-h:focus-visible { box-shadow: none; }   /* focused only to move screen readers to the new step */
   .step-meta { margin: 4px 0 0; font: var(--t-small); color: var(--fg-3); }
   .list { display: grid; gap: 8px; margin-top: 20px; }
@@ -57,7 +57,7 @@
 
   /* time step */
   .day-head { display: flex; align-items: center; gap: 4px; margin: 24px 0 12px; }
-  .day-head h2 { flex: 1; margin: 0; font: var(--t-h3); letter-spacing: -0.01em; }
+  .day-head h2 { flex: 1; margin: 0; font: var(--t-h3); letter-spacing: var(--track-head); }
   .day-head .btn-icon { color: var(--fg); }
   .daystrip { scroll-padding-inline: var(--gutter); }   /* kit gap: without it, snap aligns days to the screen edge */
   .daystrip button { color: var(--fg-2); transition: transform 100ms var(--ease); }
@@ -118,13 +118,13 @@
     .daystrip { display: grid; grid-template-columns: repeat(7, 1fr); overflow: visible; margin: 0; padding: 0; }
     .daystrip button { width: auto; }
     .summary { display: grid; gap: 16px; position: sticky; top: 88px; margin-top: 32px; padding: 20px; border-radius: var(--r-xl); background: var(--bg-subtle); box-shadow: var(--shadow-border); }
-    .summary h2 { margin: 0; font: var(--t-h3); letter-spacing: -0.01em; }
+    .summary h2 { margin: 0; font: var(--t-h3); letter-spacing: var(--track-head); }
     .summary .addr { margin: 2px 0 0; font: var(--t-small); color: var(--fg-3); }
     .summary .dl dd { color: var(--fg); }
     .summary .dl dd.none { color: var(--fg-3); }
     .summary .total { display: flex; align-items: baseline; justify-content: space-between; padding-top: 16px; box-shadow: inset 0 1px 0 var(--border); }
     .summary .total span { font: var(--t-small); color: var(--fg-3); }
-    .summary .total b { font: 600 28px/34px var(--font-sans); letter-spacing: -0.04em; }
+    .summary .total b { font: 600 28px/34px var(--font-sans); letter-spacing: var(--track-head); }
     .summary .why:empty { display: none; }
     .summary .btn-lg { width: 100%; min-height: 44px; }
     .summary kbd { margin-left: 4px; color: inherit; box-shadow: none; opacity: 0.6; }

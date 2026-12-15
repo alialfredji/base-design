@@ -6,7 +6,8 @@ description: >-
   HTML artifacts, React/Next/Svelte/Vue front-ends, and reviews of existing
   UI. Use it before writing or changing UI code, whenever a project has no
   design system or guidelines of its own, instead of the agent's default
-  look. Covers tokens (Geist type, monochrome with one accent), mobile-first
+  look. Covers tokens (Inter Tight type, off-white page, near-black ink, one
+  yellow accent, big two-tone headlines, thin icons), mobile-first
   layout (bottom tab bar, bottom sheets, swipe gestures, safe areas,
   keyboard), copy rules, components, and a phone/desktop audit script.
   Project-specific design guidance always wins over this.
@@ -14,7 +15,7 @@ description: >-
 
 # Base design
 
-A complete default design language for interfaces built by AI agents: monochrome Geist type with one accent colour, mobile-first, touchable, and with as little text as possible. The values come from the production CSS of Vercel's Geist, Linear and Supercut.
+A complete default design language for interfaces built by AI agents: calm, mostly monochrome, big confident type, one yellow accent, mobile-first, touchable, and with as little text as possible. The look (v2) follows the production CSS of significa.co: off-white page, white panels, bold two-tone headlines, 16px-radius controls, thin icons and quiet motion. App mechanics (tab bar, sheets, density) come from Vercel Geist and Linear.
 
 Use it as the **base**, not as a cage. It replaces the generic look an AI agent produces when nothing else is specified.
 
@@ -51,7 +52,7 @@ When you start a new project with no system, copy `references/tokens.css` (and `
 4. **All functionality, little at once.** Keep everything reachable, but use progressive disclosure: settings rows that open small sheets, a "+ Note" link instead of an always-open field, and details on tap.
 5. **It should feel touchable.** Swipe between periods, swipe a row to delete, drag a sheet down to close. Give press feedback on every tappable thing, and Undo instead of "Are you sure?".
 6. **Numbers first, and explain every number.** The key figure is the biggest type on the screen, in tabular numerals. Tapping it shows how it was computed, line by line (amount = quantity × rate).
-7. **Monochrome UI, colour as data.** Use grays plus one accent, and use the accent only for today, selection, links and focus. Other colours appear only when they mean something: a category, a status, a warning. Give each colour one fixed meaning across the app.
+7. **Monochrome UI, colour as data.** Use grays plus one accent (yellow), and use the accent only for focus, selection, today, an active border or one highlight. It is a fill, never text on the light page. Other colours appear only when they mean something: a category, a status, a warning. Give each colour one fixed meaning across the app.
 8. **Smart defaults over questions.** Prefill from the last entry, offer recent values as one-tap chips, show a live preview while typing, and auto-advance when a choice is obvious.
 9. **Be honest about state.**
    - Show real loading and progress only.
@@ -64,32 +65,39 @@ When you start a new project with no system, copy `references/tokens.css` (and `
 ## 2. Visual system (values in `references/tokens.css`)
 
 - **When values disagree:** the surface's density table in `surfaces.md` overrides the general numbers here, and `tokens.css` is the source of truth for exact values.
-- **Type:** Geist for the UI, Geist Mono for times, codes and IDs; Inter as fallback. Use weights 400/500/600 only.
-  - Scale: 32/40, 24/32, 20/26, 16/24, then body 15/22 on phone and 14/20 on desktop, 13/18, 12/16.
-  - Use negative tracking on headings (−0.02 to −0.05em). Website display headings use −0.045em.
-  - The main number is 40–44px/600.
-  - Nothing smaller than 11px (tab labels); body text is never under 15px on a phone.
+- **Type:** Inter Tight for everything, numbers included. Numbers, times, amounts and IDs use the same font with tabular figures (`.num`), never a mono font; mono is only for code blocks. Weights 400/500/600, and 700 only for the website hero.
+  - Scale: hero clamp 36→72px/700, display clamp 30→48px/600, then 32/38, 24/30, 20/26, 18/24, body 16/24, UI 15/20 at 500, small 14/20, caption 12/16.
+  - Tracking is almost flat: −0.005em on headings. Don't squeeze headlines to −0.04em.
+  - **Two-tone headlines:** short statements that end with a full stop. The lead phrase is `--fg-2` grey, the rest is ink: `<h2><span class="muted">Our services.</span> Design-led digital products.</h2>`. Use it on website headlines and empty states, not on every app title.
+  - Meta labels (CLIENT, AWARD, YEAR) are 12px/500 uppercase at +0.05em in `--fg-3`, sitting above a 15px value. Never an eyebrow above every heading.
+  - The main number is the display size, in tabular numerals. Nothing smaller than 12px; body text is never under 16px on a phone.
 - **Colour:**
-  - Light: `#fff` / `#fafafa` surfaces, text `#171717` / `#4d4d4d` / `#7d7d7d`, hairline borders `rgba(0,0,0,.08)`.
-  - Dark: `#0a0a0a` / `#ededed`.
-  - Accent: Geist blue `#006bff`.
-  - Primary button: black on light, white on dark.
+  - Light: page `#f7f7f7`, panels `#ffffff`, offset `#ededed`. Text `#171717` / `#6f6f71` / `#7c7c7f`. Hairlines `rgba(0,0,0,.07)`.
+  - Dark: page `#171717`, panels `#1f1f1f`, text `#ededed` / `#9e9ea1`.
+  - Accent: yellow `#ffd426`. Focus ring, `::selection` in dark mode, active borders, one highlight. Links in running text are blue `#0055ff` (yellow in dark).
+  - Primary button: ink on light, white on dark. Hover drops it to 80% opacity.
+  - On websites each case or feature gets one soft colour behind its screens (`--case-*`). The page itself stays calm.
   - Ship a dark mode with the same token names, honouring `prefers-color-scheme`.
   - Apps with a settings or profile screen also get a manual System/Light/Dark override there. Customer-facing sites and flows may follow the system only.
 - **Borders and depth:**
-  - Draw borders as 1px shadow rings (`0 0 0 1px`) or hairlines.
+  - White panels on the off-white page do most of the separating. Then hairlines. Sections on websites are split by a full-width hairline.
   - Use shadows only on floating layers (menus, sheets, toasts).
-  - No gradients, glows, glassmorphism cards or drop shadows on static cards. The only blur is on the sticky top bar and tab bar.
-- **Radii:** 6 for small controls, 8–10 for buttons and inputs, 12 for cards and rows, 16 for groups and dialogs, 20 for the top of sheets, pill for chips and badges. Don't round everything to 24.
-- **Spacing:** a 4px grid. Phone gutter is 16px in apps, tools and dashboards, and 20px on websites and flows, always `max(gutter, safe-area)`. Separate content by space and alignment before adding boxes.
-- **Icons:** one outline set (Lucide/Feather style), 1.5–2 stroke, 16/20/24px. No emoji as UI icons. Icon-only buttons get an `aria-label`.
-- **Motion:**
-  - 150ms with `cubic-bezier(.25,.46,.45,.94)` for hovers and fades.
-  - Sheets open in 280–340ms with `cubic-bezier(.16,1,.3,1)`.
-  - Buttons press to `scale(.97)`.
-  - No entrance animations on page load.
+  - No gradients, glows, glassmorphism or drop shadows on static cards. The only blur is on the sticky header and tab bar.
+- **Radii:** 8 for small controls, 12 for inputs and thumbnails, 16 for buttons and cards, 20 for media blocks, dialogs and the top of sheets, pill for chips and badges. Buttons are rounded rectangles, not pills.
+- **Spacing:** a 4px grid. Phone gutter is 16px in apps, tools and dashboards, and 20px on websites and flows, always `max(gutter, safe-area)`. Website gutter is 48px on desktop, max width 1440px. Separate content by space and alignment before adding boxes.
+- **Icons:** one outline set (Lucide style), drawn thin: the stroke renders about 1.2px at every size (stroke-width = 1.2 × 24 / size, so 1.8 at 16px, 1.44 at 20px). 16px inside buttons and text, 20px in toolbars, 24px in the tab bar. `currentColor`, round caps. No emoji as UI icons. Icon-only buttons get an `aria-label`. Buttons that go somewhere end in a small arrow (`View project →`).
+- **Motion:** quick and quiet.
+  - 150ms with `cubic-bezier(.4,0,.2,1)` for hovers, fades and colour.
+  - Sheets, reveals and image zoom use `cubic-bezier(.2,1,.2,1)`: sheets 320ms, image zoom 800ms.
+  - Press: small buttons `scale(.96)`, wide buttons `scale(.98)`.
+  - Hover (inside `@media (hover:hover)`): button arrow nudges 3px right; card image zooms to 1.03; text links grow an underline from 25% to full width.
+  - Nothing jumps. Every state change moves:
+    - segmented controls: the thumb slides to the new option (automatic with kit.js);
+    - tabs, periods and flow steps: the new view slides in from the side you moved to, 28px, 300ms (`slideIn(el, dir)`); the active tab icon gives a small pop;
+    - sheets slide up, dialogs scale in, toasts rise, added rows fade up (`.enter`), deleted rows collapse.
+  - Websites may reveal one hero headline word by word, grey to ink, once, on first view (`revealWords()`). Apps don't animate on page load; they animate when something changes.
   - `prefers-reduced-motion` turns all of it off.
-- **Focus:** `0 0 0 2px bg, 0 0 0 4px accent`, applied via `:focus-visible`. Never remove focus without replacing it.
+- **Focus:** buttons and links get a 2px ink ring with a soft yellow halo (`--focus`), via `:focus-visible`. Inputs get a quiet 1.5px ink border, no yellow. Never remove focus without replacing it.
 
 ## 3. Mobile web (phone is the primary target)
 
@@ -98,8 +106,8 @@ Exact values and code are in `references/kit.css` and `references/kit.js`.
 **Head tags (every page)**
 ```html
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AppName">
@@ -147,7 +155,7 @@ Never set `maximum-scale=1` or `user-scalable=no`, because zoom is an accessibil
 - Optional haptics: `navigator.vibrate` (Android only), 4–20ms.
 - Show real progress only; never fake a spinner sequence in a shipped product (prototype simulations must say so).
 
-**Desktop extras:** keyboard shortcuts for the main actions (`N` new, `←/→` period, `T` today, `1–5` tabs, `Esc`, `⌘↵` save), shown as `kbd` hints. A denser layout: 36px buttons, 40px inputs, a sticky side panel above 1100px.
+**Desktop extras:** keyboard shortcuts for the main actions (`N` new, `←/→` period, `T` today, `1–5` tabs, `Esc`, `⌘↵` save), shown as `kbd` hints. A denser layout: 40px buttons, 40px inputs, a sticky side panel above 1100px.
 
 ## 4. Patterns to reach for
 
@@ -184,7 +192,8 @@ Never set `maximum-scale=1` or `user-scalable=no`, because zoom is an accessibil
 - Card grids of features with one icon each on an app screen.
 - "Eyebrow" labels above every heading, or subtitles that restate the heading.
 - Everything in bordered cards; cards inside cards.
-- Rounded-2xl-everything; a shadow on every box.
+- Pill buttons everywhere; rounded-2xl-everything; a shadow on every box.
+- Yellow text on the light page; yellow as decoration or a background wash.
 - Three CTAs of equal weight.
 - Modals stacked on modals; a new page for a one-field edit.
 - Centered narrow desktop layouts shown as-is on phones, or hover-only affordances.
@@ -209,11 +218,11 @@ Never set `maximum-scale=1` or `user-scalable=no`, because zoom is an accessibil
   - data: KPIs, table, badges, skeleton, side panel, `dl`
   - flows: progress, choice rows, day strip, slot grid, bottom bar, invalid state
   - layouts: `.split`, `.prose`
-  - website: `.site-nav`, `.display`, `.lede`, `.section`, `.shot`, `.faq`
+  - website: `.site-nav`, `.display` (two-tone with `.muted`), `.headline`, `.lede`, `.section`, `.eyebrow-meta`, `.case-row`, `.media`, `.uline`, `.reveal`, `.shot`, `.faq`
 - `references/kit.js`:
   - sheet open/close/drag (`openSheet({focus})`; `closeSheet` returns a promise)
   - side panel (`openPanel`/`closePanel`)
-  - `icon(name)` outline icons, `setLocale({close, undo})`
+  - `icon(name, size)` thin outline icons (≈1.2px stroke at any size), `revealWords()` for the website hero, `slideIn(el, dir)` and `tabDir()` for view changes, automatic sliding segmented thumb, `setLocale({close, undo})`
   - axis-locked swipe engine, keyboard offset, toast with Undo, haptics, copy fallback
 - `references/testing.md`: touch-test harness, gotchas, and how to derive a new visual identity
 - `scripts/audit.mjs`: the automated phone and desktop audit. It serves local files over HTTP itself, so ES modules work.

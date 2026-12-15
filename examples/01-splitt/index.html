@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Splitt">
@@ -13,7 +13,7 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../references/tokens.css">
 <link rel="stylesheet" href="../../references/kit.css">
 <style>
@@ -89,11 +89,11 @@
   .opt:active { background: var(--bg-hover); }
   .danger-text { color: var(--red); }
 
-  .empty h2 { font: var(--t-h2); letter-spacing: -0.02em; color: var(--fg); margin: 4px 0 0; }
+  .empty h2 { font: var(--t-h2); letter-spacing: var(--track-head); color: var(--fg); margin: 4px 0 0; }
   .empty p { margin: 0 0 8px; max-width: 30ch; }
   .empty .btn-lg { width: min(100%, 320px); }
 
-  .sidebar .trip { padding: 8px 8px 12px; font-weight: 600; font-size: 14px; letter-spacing: -0.01em; }
+  .sidebar .trip { padding: 8px 8px 12px; font-weight: 600; font-size: 14px; letter-spacing: var(--track-head); }
   .sidebar kbd { margin-left: auto; }
   .side { display: none; }
 
@@ -142,7 +142,8 @@
 <div id="overlay-root"></div>
 
 <script type="module">
-import { openSheet, closeSheet, toast, gestures, copyText, buzz, isMobile } from "../../references/kit.js";
+import { openSheet, closeSheet, toast, gestures, copyText, buzz, isMobile, slideIn, tabDir } from "../../references/kit.js";
+let lastTab = null;
 
 /* ── data ─────────────────────────────────────────────── */
 // Amounts are stored in öre (integers). Everything lives in localStorage on this device;
@@ -239,8 +240,8 @@ function applyTheme() {
   const root = document.documentElement;
   if (theme === "system") root.removeAttribute("data-theme"); else root.dataset.theme = theme;
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-    const sys = m.media.includes("dark") ? "#0a0a0a" : "#ffffff";
-    m.content = theme === "system" ? sys : theme === "dark" ? "#0a0a0a" : "#ffffff";
+    const sys = m.media.includes("dark") ? "#171717" : "#f7f7f7";
+    m.content = theme === "system" ? sys : theme === "dark" ? "#171717" : "#f7f7f7";
   });
 }
 
@@ -256,8 +257,10 @@ function render() {
   $("title").textContent = !S ? "Splitt" : r === "expenses" ? S.name : { settle: "Settle up", people: "People", trip: "Trip" }[r];
   $("sb-trip").textContent = S ? S.name : "Splitt";
   TABS.forEach((t) => t !== r && ($("v-" + t).innerHTML = ""));   // only the visible view has DOM
-  if (!S) { $("v-" + r).innerHTML = emptyTrip(); return; }
+  if (!S) { $("v-" + r).innerHTML = emptyTrip(); lastTab = r; return; }
   ({ expenses: renderExpenses, settle: renderSettle, people: renderPeople, trip: renderTrip })[r]();
+  if (lastTab && lastTab !== r) slideIn($("v-" + r), tabDir(lastTab, r, TABS));
+  lastTab = r;
 }
 
 const emptyTrip = () => `<div class="empty">
