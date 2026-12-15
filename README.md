@@ -1,6 +1,6 @@
 # base-design
 
-A default design language for interfaces built by AI coding agents: monochrome Geist type with one accent colour, mobile-first, touchable, and with as little text as possible. When a project has no design system of its own, Claude Code and Codex follow it instead of their stock look.
+A default design language for interfaces built by AI coding agents. v2 takes its look from significa.co: off-white page, white panels, big two-tone Inter Tight headlines, one yellow accent, thin icons and quiet motion. Mobile-first, touchable, and with as little text as possible. When a project has no design system of its own, Claude Code and Codex follow it instead of their stock look.
 
 ## Install
 

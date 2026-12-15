@@ -15,7 +15,8 @@ export const isMobile = () => matchMedia("(max-width: 760px)").matches;
 const L = { close: "Close", undo: "Undo" };
 export const setLocale = (o) => Object.assign(L, o);
 
-/** Outline icons (Lucide-style, 1.75 stroke). icon("x"), icon("chevron-right", 16) */
+/** Outline icons (Lucide-style). The stroke always renders about 1.2px thin, at any size:
+    stroke-width = 1.2 × 24 / size. icon("x"), icon("arrow-right", 16) */
 const P = {
   x: "M18 6 6 18M6 6l12 12", plus: "M12 5v14M5 12h14", check: "M20 6 9 17l-5-5",
   "chevron-right": "m9 18 6-6-6-6", "chevron-left": "m15 18-6-6 6-6", "chevron-down": "m6 9 6 6 6-6",
@@ -24,11 +25,77 @@ const P = {
   sun: "M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4 7 17M17 7l1.4-1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z", calendar: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", download: "M12 3v12M7 10l5 5 5-5M5 21h14",
+  "arrow-right": "M5 12h14M13 6l6 6-6 6", "arrow-up-right": "M7 17 17 7M8 7h9v9",
 };
 export const icon = (name, size = 20) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[name] || ""}"/></svg>`;
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${(28.8 / size).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[name] || ""}"/></svg>`;
 
 /** Short vibration on Android (iOS Safari ignores it). 4 select · 8 save · 12 done · 14 delete · 20 error */
+/** Headline arrives word by word, grey to ink, the first time it scrolls into view.
+    Websites only, at most once per page section. <h1 class="display reveal"><span class="muted">Lead.</span> Rest of it.</h1> */
+export function revealWords(root = document) {
+  const els = root.querySelectorAll(".reveal:not([data-split])");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  els.forEach((el) => {
+    el.dataset.split = "1";
+    let i = 0;
+    const walk = (node) => [...node.childNodes].forEach((n) => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.append(part); return; }
+          const w = document.createElement("span"); w.className = "w"; w.style.setProperty("--i", i++); w.textContent = part; frag.append(w);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1) walk(n);
+    });
+    walk(el);
+    if (reduce) { el.classList.add("play"); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add("play"); io.disconnect(); } }, { threshold: 0.4 });
+    io.observe(el);
+  });
+}
+
+/* ── motion: nothing jumps ───────────────────────────────
+   slideIn(el, dir): call after you swap a view. dir 1 = moved forward/right
+   (next tab, next period, next step), -1 = back, 0 = fade up in place. */
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export function slideIn(el, dir = 0) {
+  if (!el || reduced() || !el.animate) return;
+  const from = dir ? `translateX(${dir * 28}px)` : "translateY(8px)";
+  el.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(0.2, 1, 0.2, 1)" });
+}
+/** Tab index helper: slideIn(view, tabDir(oldTab, newTab, ["a","b","c"])) */
+export const tabDir = (from, to, order) => Math.sign(order.indexOf(to) - order.indexOf(from));
+
+/* Segmented controls get a sliding thumb automatically (any .seg with aria-pressed buttons). */
+function syncSeg(seg, animate) {
+  const on = seg.querySelector('button[aria-pressed="true"]');
+  let t = seg.querySelector(":scope > .seg-thumb");
+  if (!on) { t?.remove(); seg.classList.remove("live"); return; }
+  if (!t) { t = document.createElement("i"); t.className = "seg-thumb"; t.setAttribute("aria-hidden", "true"); seg.prepend(t); animate = false; }
+  if (!animate) t.style.transition = "none";
+  t.style.width = on.offsetWidth + "px";
+  t.style.transform = `translateX(${on.offsetLeft - 3}px)`;
+  if (!animate) { t.offsetWidth; t.style.transition = ""; }
+  seg.classList.add("live");
+}
+const syncAll = (animate) => document.querySelectorAll(".seg").forEach((s) => syncSeg(s, animate));
+if (typeof document !== "undefined") {
+  new MutationObserver((muts) => {
+    const segs = new Set();
+    for (const m of muts) {
+      if (m.type === "attributes") { const s = m.target.closest?.(".seg"); if (s) segs.add(s); }
+      else m.addedNodes.forEach((n) => n.nodeType === 1 && (n.matches(".seg") ? segs.add(n) : n.querySelectorAll?.(".seg").forEach((x) => segs.add(x))));
+    }
+    segs.forEach((s) => syncSeg(s, true));
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed"] });
+  addEventListener("resize", () => syncAll(false));
+  document.fonts?.ready.then(() => syncAll(false));
+  if (document.readyState !== "loading") syncAll(false); else addEventListener("DOMContentLoaded", () => syncAll(false));
+}
+
 export const buzz = (ms = 8) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
 
 /* ── sheets ─────────────────────────────────────────────── */

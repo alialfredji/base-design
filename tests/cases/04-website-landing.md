@@ -8,7 +8,7 @@
 ## A correct result shows
 - [ ] Sticky nav: logo, 3 anchor links, one CTA. On phone: logo + CTA, with the links in a sheet.
 - [ ] Hero:
-  - a headline of at most 2 lines (clamp 36–64px, −0.045em, `text-wrap: balance`)
+  - a short headline ending in a full stop, at most 3 lines (clamp 36–72px, weight 700, −0.005em, `text-wrap: balance`), optionally two-tone
   - a one-line lede
   - one primary CTA ("Testa gratis") plus a quiet secondary link
   - a **real-looking product UI built in HTML/CSS** (the month hero number, a few shift rows), not an illustration

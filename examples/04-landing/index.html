@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Timpeng">
@@ -26,7 +26,7 @@
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../references/tokens.css">
 <link rel="stylesheet" href="../../references/kit.css">
 <style>
@@ -35,7 +35,7 @@
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body.site { font: 400 17px/1.55 var(--font-sans); }
   [id] { scroll-margin-top: 76px; }
-  h3 { font: var(--t-h3); font-size: 17px; letter-spacing: -0.01em; margin: 0; }
+  h3 { font: var(--t-h3); font-size: 17px; letter-spacing: var(--track-head); margin: 0; }
   p { margin: 0; }
   a { color: inherit; }
 
@@ -43,7 +43,7 @@
   .site-nav { top: 0; height: auto; padding-top: var(--safe-top); box-shadow: 0 1px 0 transparent; transition: box-shadow var(--t-fast) var(--ease); }
   .site-nav.scrolled { box-shadow: 0 1px 0 var(--border); }
   .nav-in { height: 60px; display: flex; align-items: center; gap: 8px; }
-  .logo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; color: var(--fg); font-weight: 600; font-size: 18px; letter-spacing: -0.03em; margin-right: auto; }
+  .logo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; color: var(--fg); font-weight: 600; font-size: 18px; letter-spacing: var(--track-head); margin-right: auto; }
   .logo svg { width: 22px; height: 22px; flex: none; }
   .site-nav .nav-links { display: none; }
   .site-nav .btn-primary { color: var(--fg-inverse); }
@@ -67,7 +67,7 @@
   /* ── product mock: real app UI, interactive ── */
   .shot { font: var(--t-body); width: 100%; max-width: 420px; justify-self: center; background: var(--bg); }
   .app-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 16px 16px 0; }
-  .app-head b { font: var(--t-h2); letter-spacing: -0.02em; }
+  .app-head b { font: var(--t-h2); letter-spacing: var(--track-head); }
   .app-head span { font-size: 13px; color: var(--fg-3); }
   .shot .hero { padding: 8px 16px 16px; border-radius: 0; }
   .shot .hero .meta { margin-top: 2px; }
@@ -104,7 +104,7 @@
   .section > .wrap > h2 { max-width: 20ch; }
   .steps { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 28px; }
   .steps li { display: grid; gap: 6px; }
-  .steps .n { font: 500 14px/20px var(--font-mono); color: var(--fg-3); }
+  .steps .n { font: 500 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--fg-3); }
   .steps p, .outcomes p { color: var(--fg-2); max-width: 46ch; }
   .outcomes { display: grid; gap: 28px; margin-top: 32px; }
   .outcomes > div { display: grid; gap: 6px; }
@@ -116,8 +116,8 @@
   .plan-top { display: grid; gap: 4px; }
   .plan-name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 17px; }
   .pill { height: 24px; padding: 0 10px; border-radius: var(--r-pill); background: var(--fg); color: var(--fg-inverse); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; }
-  .price { font: 600 40px/46px var(--font-sans); letter-spacing: -0.04em; }
-  .price small { font-size: 17px; font-weight: 500; letter-spacing: -0.01em; color: var(--fg-3); }
+  .price { font: 600 40px/46px var(--font-sans); letter-spacing: var(--track-head); }
+  .price small { font-size: 17px; font-weight: 500; letter-spacing: var(--track-head); color: var(--fg-3); }
   .plan-for { color: var(--fg-2); font-size: 15px; }
   .plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15px; line-height: 22px; }
   .plan li { display: flex; gap: 10px; }
@@ -184,7 +184,7 @@
 <main id="top">
   <section class="wrap hero-site">
     <div class="hero-copy">
-      <h1 class="display">Se om din lön och OB stämmer</h1>
+      <h1 class="display reveal"><span class="muted">Timpeng.</span> Se om din lön och OB stämmer.</h1>
       <p class="lede">Timpeng räknar ut lönen pass för pass enligt ditt kollektivavtal och visar om lönebeskedet stämmer.</p>
       <div class="cta-row">
         <a class="btn btn-primary btn-lg" href="/app" data-app>Testa gratis</a>
@@ -327,7 +327,8 @@
 </footer>
 
 <script type="module">
-import { openSheet, closeSheet } from "../../references/kit.js";
+import { openSheet, closeSheet, revealWords } from "../../references/kit.js";
+revealWords();
 
 /* "Testa gratis" target. Placeholder until the app has a public URL. */
 const APP_URL = "/app";

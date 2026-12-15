@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Orders">
@@ -12,7 +12,7 @@
 <title>Northfold Orders</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../references/tokens.css">
 <link rel="stylesheet" href="../../references/kit.css">
 <style>
@@ -68,7 +68,7 @@
   .track { display: flex; align-items: center; gap: 8px; font-size: 15px; }
   .track .mono { font-size: 14px; }
 
-  .panel-head h2 { flex: 1; margin: 0; font: var(--t-h3); letter-spacing: -0.01em; }
+  .panel-head h2 { flex: 1; margin: 0; font: var(--t-h3); letter-spacing: var(--track-head); }
   .panel-foot { flex: none; display: flex; gap: 8px; padding: 12px 20px; box-shadow: 0 -1px 0 var(--border); }
   .panel-foot .btn { flex: 1; }
   .btn kbd { color: inherit; box-shadow: none; opacity: 0.6; }
@@ -87,7 +87,7 @@
 
   /* ── desktop ── */
   @media (min-width: 761px) {
-    .topbar h1 { font: var(--t-h1); letter-spacing: -0.035em; }
+    .topbar h1 { font: var(--t-h1); letter-spacing: var(--track-head); }
     .export-txt { display: inline; }
     .filters .search { flex: 0 1 320px; }
     .filters .search kbd { display: inline-grid; }
@@ -96,7 +96,7 @@
     .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding: 8px 0 24px; }
     .olist { display: none; }
     .table-wrap { display: block; max-height: calc(100dvh - 260px); }
-    .sidebar .brand { font: 600 14px/20px var(--font-sans); letter-spacing: -0.01em; padding: 6px 8px 14px; }
+    .sidebar .brand { font: 600 14px/20px var(--font-sans); letter-spacing: var(--track-head); padding: 6px 8px 14px; }
     .sidebar .nav .n { margin-left: auto; color: var(--fg-3); font-weight: 400; font-variant-numeric: tabular-nums; }
     .sidebar .foot { margin-top: auto; display: grid; gap: 8px; }
     .sidebar .keys { display: grid; gap: 6px; padding: 8px; font-size: 12px; color: var(--fg-3); }
@@ -163,7 +163,7 @@
 </div>
 
 <script type="module">
-import { openSheet, closeSheet, toast, copyText, isMobile, buzz } from "../../references/kit.js";
+import { openSheet, closeSheet, toast, copyText, isMobile, buzz, slideIn, tabDir } from "../../references/kit.js";
 
 /* ── sample data (deterministic; "today" is fixed so the numbers are stable) ── */
 const NOW = new Date(2026, 10, 19, 15, 40);
@@ -372,7 +372,9 @@ function route() {
   document.querySelectorAll("[data-route]").forEach((b) => b.dataset.route === st.route ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   el("title").textContent = st.route[0].toUpperCase() + st.route.slice(1);
   el("page-orders").hidden = st.route !== "orders"; el("page-other").hidden = st.route === "orders"; el("export").hidden = st.route !== "orders";
+  const prev = st.prevRoute; st.prevRoute = st.route;
   if (st.route !== "orders") { closePanel(); renderOther(); } else renderOrders();
+  if (prev && prev !== st.route) slideIn(el(st.route === "orders" ? "page-orders" : "page-other"), tabDir(prev, st.route, ["orders", "customers", "products"]));
   scrollTo(0, 0);
 }
 
