@@ -14,8 +14,8 @@ Pick one surface in intake. The tokens never change; layout, density and type si
   - a period selector (‹ November ›, swipeable)
   - one hero number with a meta line and a composition bar
   - the list or calendar for the period
-- **Create flow:** the ＋ opens a sheet with recent-value chips, the fields, a live result line, and a sticky primary button labelled with the outcome ("Add · 1 118 kr").
-- **Settings:** grouped list rows (label · value · chevron), each opening a one-decision sheet.
+- **Create flow:** the ＋ opens a sheet with recent-value chips, the fields, a live result line, and a sticky primary button labelled with the outcome ("Add, 1 118 kr").
+- **Settings:** grouped list rows (label, value, chevron), each opening a one-decision sheet.
 - **Density:** comfortable. 56–64px rows, 15–16px body.
 
 ## 2. Single-purpose tool (calculator, generator, converter, checker)

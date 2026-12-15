@@ -268,7 +268,7 @@ kbd { font: 500 11px/18px var(--font-sans); min-width: 18px; height: 18px; paddi
 .site-nav a:not(.btn) { color: var(--fg); text-decoration: none; font: var(--t-ui); font-size: 16px; min-height: 44px; display: inline-flex; align-items: center; }
 .site-nav .logo { font: 700 22px/1 var(--font-sans); letter-spacing: -0.01em; }
 .site-nav .links { display: none; }              /* phone: logo + CTA + .menu-btn (links open in a sheet of 56px rows) */
-/* phone nav order: logo · (spacer) · CTA · .menu-btn. Give the CTA margin-left:auto, not the menu button. */
+/* phone nav order: logo, (spacer), CTA, .menu-btn. Give the CTA margin-left:auto, not the menu button. */
 .display { font: var(--t-hero); letter-spacing: var(--track-head); text-wrap: balance; margin: 0; }
 .display .muted, .section h2 .muted, .headline .muted { color: var(--fg-2); }   /* two-tone: grey lead, ink rest */
 .lede { font: var(--t-lead); color: var(--fg-2); max-width: 46ch; text-wrap: pretty; }

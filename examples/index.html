@@ -58,8 +58,8 @@ el.innerHTML = cases.map((c) => {
       <span class="links"><a class="btn btn-secondary" href="${src}" target="_blank" rel="noopener">Open</a>${c.path ? "" : `<a class="btn btn-ghost" href="../tests/cases/${c.md}.md" target="_blank" rel="noopener">Brief</a>`}</span>
       <p>${c.brief}</p></div>
     <div class="views">
-      <div><p class="label">Phone · live</p><div class="frame phone"><iframe loading="lazy" title="${c.name} on phone" src="${src}"></iframe></div></div>
-      <div class="desk-col"><p class="label">Desktop · 1440 × 900, scaled</p><div class="frame desk"><iframe loading="lazy" tabindex="-1" title="${c.name} on desktop" src="${src}"></iframe></div></div>
+      <div><p class="label">Phone, live</p><div class="frame phone"><iframe loading="lazy" title="${c.name} on phone" src="${src}"></iframe></div></div>
+      <div class="desk-col"><p class="label">Desktop, 1440 × 900, scaled</p><div class="frame desk"><iframe loading="lazy" tabindex="-1" title="${c.name} on desktop" src="${src}"></iframe></div></div>
     </div></section>`;
 }).join("");
 const fit = () => document.querySelectorAll(".desk").forEach((d) => { d.querySelector("iframe").style.transform = `scale(${d.clientWidth / 1440})`; });

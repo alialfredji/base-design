@@ -117,7 +117,7 @@
     <button class="nav" data-route="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4.13a4 4 0 0 1 0 7.75M22 21v-1a6 6 0 0 0-4-5.65"/></svg>Customers</button>
     <button class="nav" data-route="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Products</button>
     <div class="foot">
-      <div class="keys" aria-label="Keyboard shortcuts"><span><kbd>/</kbd> Search</span><span><kbd>J</kbd><kbd>K</kbd> Move · <kbd>↵</kbd> Open</span><span><kbd>Esc</kbd> Close</span></div>
+      <div class="keys" aria-label="Keyboard shortcuts"><span><kbd>/</kbd> Search</span><span><kbd>J</kbd><kbd>K</kbd> Move, <kbd>↵</kbd> Open</span><span><kbd>Esc</kbd> Close</span></div>
       <button class="nav" id="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span id="theme-l">Theme: System</span></button>
     </div>
   </aside>
@@ -250,13 +250,13 @@ function explainWeek() {
   const unpaid = w.placed.filter((o) => o.status === "new"), refunded = w.placed.filter((o) => o.status === "refunded");
   const sum = (a) => a.reduce((s, o) => s + o.total, 0);
   openSheet({ title: "This week", body: `
-    <div class="lines">${days.map((d) => { const os = w.paid.filter((o) => sameDay(o.at, d)); return `<div class="line"><span>${dayFmt.format(d)} <small>· ${counts(os.length, "order")}</small></span><span class="v">${$(sum(os))}</span></div>`; }).join("")}
-      <div class="line sum"><span>Revenue <small>· ${counts(w.paid.length, "paid order")}</small></span><span class="v">${$(w.revenue)}</span></div></div>
+    <div class="lines">${days.map((d) => { const os = w.paid.filter((o) => sameDay(o.at, d)); return `<div class="line"><span>${dayFmt.format(d)} <small>${counts(os.length, "order")}</small></span><span class="v">${$(sum(os))}</span></div>`; }).join("")}
+      <div class="line sum"><span>Revenue <small>${counts(w.paid.length, "paid order")}</small></span><span class="v">${$(w.revenue)}</span></div></div>
     <div class="lines">
-      <div class="line"><span>Average order <small>· ${$(w.revenue)} ÷ ${w.paid.length}</small></span><span class="v">${$(w.avg)}</span></div>
-      <div class="line"><span>Not counted: unpaid <small>· ${counts(unpaid.length, "order")}</small></span><span class="v">${$(sum(unpaid))}</span></div>
-      <div class="line"><span>Not counted: refunded <small>· ${counts(refunded.length, "order")}</small></span><span class="v">${$(sum(refunded))}</span></div>
-      <div class="line"><span>Mon–${dayFmt.format(NOW).slice(0, 3)} last week <small>· ${counts(l.paid.length, "paid order")}</small></span><span class="v">${$(l.revenue)}</span></div>
+      <div class="line"><span>Average order <small>${$(w.revenue)} ÷ ${w.paid.length}</small></span><span class="v">${$(w.avg)}</span></div>
+      <div class="line"><span>Not counted: unpaid <small>${counts(unpaid.length, "order")}</small></span><span class="v">${$(sum(unpaid))}</span></div>
+      <div class="line"><span>Not counted: refunded <small>${counts(refunded.length, "order")}</small></span><span class="v">${$(sum(refunded))}</span></div>
+      <div class="line"><span>Mon–${dayFmt.format(NOW).slice(0, 3)} last week <small>${counts(l.paid.length, "paid order")}</small></span><span class="v">${$(l.revenue)}</span></div>
     </div>` });
 }
 
@@ -296,12 +296,12 @@ function detailBody(o) {
   let ship = "";
   if (o.status === "new") ship = `<div class="note warn">Awaiting payment. Ship once it’s paid.</div>`;
   else if (o.status === "paid") ship = "";
-  else ship = `<div class="d-sec"><h3>Shipment</h3><div class="track">USPS <span class="mono num">${o.tracking}</span></div><div class="muted" style="font-size:13px">Shipped ${when(o.shippedAt, true)}${o.status === "refunded" ? ` · Refunded ${when(o.refundedAt)}` : ""}</div></div>`;
+  else ship = `<div class="d-sec"><h3>Shipment</h3><div class="track">USPS <span class="mono num">${o.tracking}</span></div><div class="muted" style="font-size:13px">Shipped ${when(o.shippedAt, true)}${o.status === "refunded" ? `, Refunded ${when(o.refundedAt)}` : ""}</div></div>`;
   return `
     <div class="d-meta">${badge(o.status)}<span>Placed ${when(o.at, true)}</span></div>
     <div class="d-sec"><h3>Items</h3><div class="items">${o.lines.map((l) => `<div class="item"><span class="q">${l.qty}×</span><span>${esc(l.name)}</span><span class="p">${$(l.qty * l.price)}</span></div>`).join("")}</div>
       <dl class="dl"><dt>Subtotal</dt><dd>${$(o.subtotal)}</dd><dt>Shipping</dt><dd>${o.shipping ? $(o.shipping) : "Free over $60"}</dd><dt class="total">Total</dt><dd class="total">${$(o.total)}</dd>${o.status === "refunded" ? `<dt>Refunded</dt><dd>−${$(o.total)}</dd>` : ""}<dt>Payment</dt><dd>${o.pay ? esc(o.pay) : "Not paid"}</dd></dl></div>
-    <div class="d-sec"><h3>Customer</h3><div class="addr">${esc(c.name)} <span class="muted">· ${n === 1 ? "first order" : counts(n, "order")}</span><br><a href="mailto:${c.email}">${c.email}</a><br>${esc(c.street)}<br>${esc(c.city)}</div></div>
+    <div class="d-sec"><h3>Customer</h3><div class="addr">${esc(c.name)} <span class="muted">${n === 1 ? "first order" : counts(n, "order")}</span><br><a href="mailto:${c.email}">${c.email}</a><br>${esc(c.street)}<br>${esc(c.city)}</div></div>
     ${ship}`;
 }
 function detailFoot(o, desk) {
@@ -355,13 +355,13 @@ function renderOther() {
     el("count").textContent = rows.length;
     box.innerHTML = `<div class="table-wrap" style="margin-top:8px"><table class="table" aria-label="Customers"><thead><tr><th>Customer</th><th>Email</th><th>City</th><th class="r">Orders</th><th class="r">Spent</th><th>Last order</th></tr></thead><tbody>${
       rows.map((r) => `<tr data-goto="${esc(r.c.name)}" tabindex="0"><td>${esc(r.c.name)}</td><td class="muted">${r.c.email}</td><td class="muted">${esc(r.c.city.split(",")[0])}</td><td class="r">${r.n}</td><td class="r">${$(r.spent)}</td><td class="muted">${when(r.last)}</td></tr>`).join("")}</tbody></table></div>
-      <div class="olist">${rows.map((r) => `<button class="orow" data-goto="${esc(r.c.name)}"><span class="c">${esc(r.c.name)}</span><span class="a">${$(r.spent)}</span><span class="s">${counts(r.n, "order")} · last ${when(r.last)} · ${esc(r.c.city.split(",")[0])}</span></button>`).join("")}</div>`;
+      <div class="olist">${rows.map((r) => `<button class="orow" data-goto="${esc(r.c.name)}"><span class="c">${esc(r.c.name)}</span><span class="a">${$(r.spent)}</span><span class="s">${counts(r.n, "order")}, last ${when(r.last)}, ${esc(r.c.city.split(",")[0])}</span></button>`).join("")}</div>`;
   } else {
     const rows = PRODUCTS.map((p) => { const ls = orders.filter(earned).flatMap((o) => o.lines.filter((l) => l.name === p.name)); const u = ls.reduce((s, l) => s + l.qty, 0); return { p, u, rev: u * p.price }; }).sort((a, b) => b.rev - a.rev);
     el("count").textContent = rows.length;
     box.innerHTML = `<div class="table-wrap" style="margin-top:8px"><table class="table" aria-label="Products"><thead><tr><th>Product</th><th class="r">Price</th><th class="r">Sold, 14 days</th><th class="r">Revenue, 14 days</th></tr></thead><tbody>${
       rows.map((r) => `<tr data-goto="${esc(r.p.name)}" tabindex="0"><td>${esc(r.p.name)}</td><td class="r">${$(r.p.price)}</td><td class="r">${r.u}</td><td class="r">${$(r.rev)}</td></tr>`).join("")}</tbody></table></div>
-      <div class="olist">${rows.map((r) => `<button class="orow" data-goto="${esc(r.p.name)}"><span class="c">${esc(r.p.name)}</span><span class="a">${$(r.rev)}</span><span class="s">${r.u} sold in 14 days · ${$(r.p.price)} each</span></button>`).join("")}</div>`;
+      <div class="olist">${rows.map((r) => `<button class="orow" data-goto="${esc(r.p.name)}"><span class="c">${esc(r.p.name)}</span><span class="a">${$(r.rev)}</span><span class="s">${r.u} sold in 14 days, ${$(r.p.price)} each</span></button>`).join("")}</div>`;
   }
 }
 

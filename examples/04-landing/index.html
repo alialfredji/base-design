@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Timpeng">
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Timpeng räknar ut lön och OB pass för pass enligt ditt kollektivavtal och visar om lönebeskedet stämmer.">
-<title>Timpeng · Se om din lön och OB stämmer</title>
+<title>Timpeng: se om din lön och OB stämmer</title>
 <!--
   base-design reference: surface = website (examples/04).
   Five decisions:
@@ -196,10 +196,10 @@
 
     <div class="mock">
       <div class="shot" aria-label="Exempel på Timpeng med påhittade pass">
-        <div class="app-head"><b>November</b><span>Handels · 168 kr/h</span></div>
+        <div class="app-head"><b>November</b><span>Handels, 168 kr/h</span></div>
         <button type="button" class="hero" data-explain="month">
           <div class="n">20 683 kr</div>
-          <div class="meta">92 h · 2 848 kr OB · 2 379 kr semesterersättning</div>
+          <div class="meta">92 h, 2 848 kr OB, 2 379 kr semesterersättning</div>
           <div class="bar" aria-hidden="true"><i style="flex:15456;background:var(--data-0)"></i><i style="flex:2848;background:var(--data-1)"></i><i style="flex:2379;background:var(--data-5)"></i></div>
         </button>
         <div class="rows">
@@ -361,25 +361,25 @@ const calc = (rows, sum, note) => `<dl class="calc">${rows.map(([t, s, v, cls]) 
   <div class="sum"><dt>${sum[0]}</dt><dd>${sum[1]}</dd></div></dl>${note ? `<p class="note">${note}</p>` : ""}`;
 const dot = (c) => `<span class="dot" style="background:var(${c})"></span>`;
 const explain = {
-  month: ["November · 20 683 kr", calc([
+  month: ["November, 20 683 kr", calc([
     [dot("--data-0") + "Grundlön", "92 h × 168 kr", kr(15456)],
-    [dot("--data-1") + "OB 50 %", "vardag 18:15–20:00 · 7,5 h × 84 kr", kr(630)],
-    [dot("--data-1") + "OB 70 %", "vardag efter 20:00 · 6 h × 117,60 kr", kr(705.6, true)],
-    [dot("--data-1") + "OB 100 %", "lördag efter 12, söndag · 9 h × 168 kr", kr(1512)],
+    [dot("--data-1") + "OB 50 %", "vardag 18:15–20:00, 7,5 h × 84 kr", kr(630)],
+    [dot("--data-1") + "OB 70 %", "vardag efter 20:00, 6 h × 117,60 kr", kr(705.6, true)],
+    [dot("--data-1") + "OB 100 %", "lördag efter 12, söndag, 9 h × 168 kr", kr(1512)],
     [dot("--data-5") + "Semesterersättning", "13 % av 18 303,60 kr", kr(2379.47, true)],
   ], ["Före skatt", kr(20683.07, true)], "Handels detaljhandelsavtal 2025–2027, §8.1.")],
-  tis: ["Tis 18 nov · 16:00–21:00", calc([
+  tis: ["Tis 18 nov, 16:00–21:00", calc([
     ["Grundlön", "5 h × 168 kr", kr(840)],
-    ["OB 50 %", "18:15–20:00 · 1,75 h × 84 kr", kr(147)],
-    ["OB 70 %", "20:00–21:00 · 1 h × 117,60 kr", kr(117.6, true)],
+    ["OB 50 %", "18:15–20:00, 1,75 h × 84 kr", kr(147)],
+    ["OB 70 %", "20:00–21:00, 1 h × 117,60 kr", kr(117.6, true)],
   ], ["Passet", kr(1104.6, true)], "Semesterersättningen på 13 % räknas på hela månaden.")],
-  son: ["Sön 16 nov · 12:00–16:00", calc([
+  son: ["Sön 16 nov, 12:00–16:00", calc([
     ["Grundlön", "4 h × 168 kr", kr(672)],
-    ["OB 100 %", "söndag hela dagen · 4 h × 168 kr", kr(672)],
+    ["OB 100 %", "söndag hela dagen, 4 h × 168 kr", kr(672)],
   ], ["Passet", kr(1344)], "Söndag och helgdag ger 100 % OB hela passet.")],
-  lor: ["Lör 15 nov · 10:00–16:00", calc([
+  lor: ["Lör 15 nov, 10:00–16:00", calc([
     ["Grundlön", "6 h × 168 kr", kr(1008)],
-    ["OB 100 %", "efter 12:00 · 4 h × 168 kr", kr(672)],
+    ["OB 100 %", "efter 12:00, 4 h × 168 kr", kr(672)],
   ], ["Passet", kr(1680)], "Lördag ger OB först efter 12:00.")],
   gap: ["465 kr saknas", `<div class="verdict bad">Lönebeskedet är 465 kr lägre än det du ska ha.</div>` + calc([
     ["Enligt Timpeng", "", kr(20683.07, true)],

@@ -17,7 +17,7 @@ read -r -d '' BLOCK <<'EOF' || true
 <!-- base-design:start -->
 ## Design default (base-design)
 
-For any UI work (designing, building or reviewing a web app, page, prototype, artifact, dashboard or front-end component), first open `~/.agents/skills/base-design/SKILL.md` and follow its workflow: intake, precedence, surface, build, verify.
+For any UI work, first open `~/.agents/skills/base-design/SKILL.md` and follow its workflow: intake, precedence, surface, build, verify. UI work means anything people look at or tap: a web app, page, mobile screen, prototype, artifact, dashboard, form, email or front-end component, built new, changed or reviewed. Do this even when the task never mentions design or style.
 
 Precedence:
 1. Explicit task instructions.

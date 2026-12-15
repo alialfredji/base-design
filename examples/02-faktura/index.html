@@ -263,7 +263,7 @@ const save = () => LS.set(KEY.draft, inv);
 /* ── Mina uppgifter row ── */
 const chev = `<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>`;
 function renderMe() {
-  const sub = [me.org && `Org.nr ${me.org}`, me.bg && `Bankgiro ${me.bg}`].filter(Boolean).join(" · ");
+  const sub = [me.org && `Org.nr ${me.org}`, me.bg && `Bankgiro ${me.bg}`].filter(Boolean).join(", ");
   $("#me-row").innerHTML = me.name
     ? `<span class="me-txt"><b>${esc(me.name)}</b><small>${esc(sub || "Lägg till org.nr och bankgiro")}</small></span>${chev}`
     : `<span class="me-txt"><b>Lägg till dina uppgifter</b><small>Sparas till nästa gång</small></span>${chev}`;
