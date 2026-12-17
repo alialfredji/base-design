@@ -5,7 +5,7 @@ A default design language for interfaces built by AI coding agents. v2 takes its
 ## Install
 
 ```bash
-git clone <this-repo-url> ~/.agents/skills/base-design
+git clone https://github.com/alialfredji/base-design.git ~/.agents/skills/base-design
 ~/.agents/skills/base-design/install.sh
 ```
 
@@ -39,7 +39,7 @@ Upload `dist/base-design.zip` in claude.ai under Settings, Capabilities, Skills.
 | `references/intake.md` | Turning a conversational request into a brief, and the report format |
 | `references/surfaces.md` | Rules per surface: mobile app, tool, dashboard, website, flow, document |
 | `references/tokens.css` | Drop-in design tokens, light and dark |
-| `references/kit.css` · `kit.js` | Components and the touch layer (sheets, swipes, side panel, keyboard handling, toast with Undo, icons) |
+| `references/kit.css`, `kit.js` | Components and the touch layer (sheets, swipes, side panel, keyboard handling, toast with Undo, icons) |
 | `references/testing.md` | Touch-test harness, gotchas, and deriving a new visual identity |
 | `scripts/audit.mjs` | Phone and desktop audit with screenshots: `node scripts/audit.mjs <file-or-url> [outDir] [--states "#a,#b"]` |
 | `examples/` | `demo.html` plus five reference builds, one per surface, and `index.html`, a gallery that shows them all |
