@@ -277,7 +277,7 @@ kbd { font: 500 11px/18px var(--font-sans); min-width: 18px; height: 18px; paddi
 .section h2, .headline { font: var(--t-display); letter-spacing: var(--track-head); margin: 0 0 16px; text-wrap: balance; }
 .shot { border-radius: var(--r-xl); box-shadow: var(--shadow-modal); overflow: hidden; background: var(--bg-subtle); }
 
-/* website v2 pieces (from significa.co) */
+/* website v2 pieces */
 .eyebrow-meta { font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg-3); }  /* meta labels only (AWARD, CLIENT), never above every heading */
 .case-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; color: inherit; text-decoration: none; }
 .case-row .thumb { aspect-ratio: 5 / 4; border-radius: var(--r-md); overflow: hidden; background: var(--bg-hover); }

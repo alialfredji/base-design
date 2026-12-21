@@ -5,7 +5,7 @@ description: "Ali's default design system. Use it for every task that creates, c
 
 # Base design
 
-A complete default design language for interfaces built by AI agents: calm, mostly monochrome, big confident type, one yellow accent, mobile-first, touchable, and with as little text as possible. The look (v2) follows the production CSS of significa.co: off-white page, white panels, bold two-tone headlines, 16px-radius controls, thin icons and quiet motion. App mechanics (tab bar, sheets, density) come from Vercel Geist and Linear.
+A complete default design language for interfaces built by AI agents: calm, mostly monochrome, big confident type, one yellow accent, mobile-first, touchable, and with as little text as possible. The look (v2): off-white page, white panels, bold two-tone headlines, 16px-radius controls, thin icons and quiet motion. App mechanics (tab bar, sheets, density) come from Vercel Geist and Linear.
 
 Use it as the **base**, not as a cage. It replaces the generic look an AI agent produces when nothing else is specified.
 
